@@ -17,16 +17,17 @@ allowBuilds:
   # path resolver。native bindings の link が必要なので build script を許可。
   unrs-resolver: true
 
+# 親の範囲を越えて上げる依存。1 件ごとに、なぜ越えるかと、外す条件を書く。
+overrides:
+  # readdir-glob: 3.0.0 は minimatch ^10.2.2 を要求し、minimatch の GHSA-g3hv-75wg-m249 (11.0.1 で直る) と
+  # GHSA-c859-jr93-m5j4 (11.0.8 で直る) が残る。4.0.0 (2026-11-09) は minimatch ^11.0.1 を要求する版で、
+  # dist の中身は 3.0.0 と同じ (要求の範囲だけが違う。CAPTURE-484 で 2026-12-02 に npm pack で比べた)。
+  # archiver は最新の 8.0.0 も readdir-glob ^3.0.0 を要求する。
+  # 外す条件: archiver が readdir-glob ^4 を要求する版を出したとき。
+  "archiver>readdir-glob": "^4.0.0"
+
 auditConfig:
   ignoreGhsas:
-    # minimatch: globparts の増幅による DoS。修正は 11.0.1 (2026-10-27) からで、10 系には無い。
-    # 11 は名前付きの書き出し makeRe をやめたので、override で 11 にすると eslint-plugin-import-x が
-    # 読み込みで落ちる (実測)。eslint 10.14・@eslint/config-array 0.23・@typescript-eslint/typescript-estree 8.72・
-    # import-x 4.17・readdir-glob 3.0 の最新版がどれも ^10 を要求する。木の中の minimatch が読むパターンは
-    # eslint の設定と lint の対象 (この repo の物) だけで、archiver の下の readdir-glob は使っていない
-    # (core の試験の fixture と devtools の break-wacz は append だけ)。image にも入らない。
-    # 外す条件: これらの親が ^11 を要求する版を出したとき (そのとき update で直る)。
-    - GHSA-g3hv-75wg-m249
     # picomatch: 単一の枝を繰り返す extglob (`+(*)` など) の ReDoS (high)。
     # 勧告の範囲は <= 4.0.7 で 2 系も含み、直った版はまだ無い (2026-11-18 の時点で npm の
     # 最新は 4.0.7。直しの PR は micromatch/picomatch の #265〜#273 で未 merge)。上げる先が
