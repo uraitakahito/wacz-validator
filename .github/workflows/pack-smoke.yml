@@ -137,15 +137,15 @@ jobs:
           # becomes a real release pipeline.
           #
           # Fail-soft must not hide *why* it failed: the warning names the
-          # npm error. In particular, the 72-hour limit above
+          # npm error (CAPTURE-520). The 72-hour limit above
           # (NPM_CONFIG_MIN_RELEASE_AGE) stops npm with ETARGET ("No matching
-          # version found for <pkg> with a date before …") or ENOVERSIONS
-          # ("No versions available for <pkg>"), and gets its own warning
-          # (CAPTURE-520).
-          set +e
-          out=$(npx --yes "./${{ steps.pack-tui.outputs.tarball }}" --version 2>&1)
-          rc=$?
-          set -e
+          # version found for <spec> with a date before …") or ENOVERSIONS
+          # ("No versions available for <name>"). While the limit is set, a
+          # version that is simply not published gives the same ETARGET text,
+          # so ask the registry once more with no age limit: if the version
+          # is there, the limit stopped npm; if not, it is not published.
+          rc=0
+          out=$(npx --yes "./${{ steps.pack-tui.outputs.tarball }}" --version 2>&1) || rc=$?
           printf '%s\n' "$out"
           if [ "$rc" -eq 0 ]; then
             exit 0
@@ -153,8 +153,15 @@ jobs:
           code=$(printf '%s\n' "$out" | sed -n 's/^npm error code \([A-Z0-9]*\)$/\1/p' | head -n 1)
           case "$code" in
             ETARGET|ENOVERSIONS)
-              why=$(printf '%s\n' "$out" | sed -n 's/^npm error \(notarget \)\{0,1\}\(No .*\)$/\2/p' | head -n 1)
-              echo "::warning title=pack-smoke tui - 72-hour limit::@wacz-validator/tui smoke skipped — npm found no version older than ${NPM_CONFIG_MIN_RELEASE_AGE} days ($code): ${why:-see the log above}"
+              spec=$(printf '%s\n' "$out" | sed -n 's/^npm error notarget No matching version found for \(.*\) with a date before .*$/\1/p' | head -n 1)
+              if [ -z "$spec" ]; then
+                spec=$(printf '%s\n' "$out" | sed -n 's/^npm error No versions available for \(.*\)$/\1/p' | head -n 1)
+              fi
+              if [ -n "$spec" ] && [ -n "$(NPM_CONFIG_MIN_RELEASE_AGE=0 npm view "$spec" version 2>/dev/null)" ]; then
+                echo "::warning title=pack-smoke tui - 72-hour limit::@wacz-validator/tui smoke skipped — $spec is on the registry, but no matching version is older than ${NPM_CONFIG_MIN_RELEASE_AGE} days ($code)"
+              else
+                echo "::warning title=pack-smoke tui - not published::@wacz-validator/tui smoke skipped — ${spec:-a dependency} has no matching version on the registry even with no age limit, or the registry did not answer ($code)"
+              fi
               ;;
             E404)
               missing=$(printf '%s\n' "$out" | sed -n "s/^npm error 404 *The requested resource '\([^']*\)'.*/\1/p" | head -n 1)
