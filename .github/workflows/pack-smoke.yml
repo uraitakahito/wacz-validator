@@ -127,16 +127,50 @@ jobs:
           mkdir -p /tmp/wacz-validator-smoke-tui
           cp "${GITHUB_WORKSPACE}/packages/tui/${{ steps.pack-tui.outputs.tarball }}" /tmp/wacz-validator-smoke-tui/
           cd /tmp/wacz-validator-smoke-tui
-          # The tui tarball declares `@wacz-validator/core` as a runtime dep.
-          # pnpm rewrites `workspace:*` to a concrete version range at
-          # pack time, so the published manifest no longer carries the
-          # `workspace:` protocol — npx resolves the dep against the
-          # public registry. Until @wacz-validator/core is published, this step
-          # will pull whatever the registry returns (probably 404). We
-          # allow it to fail-soft for now and revisit when the
-          # publish-ready workflow becomes a real release pipeline.
-          npx --yes "./${{ steps.pack-tui.outputs.tarball }}" --version || \
-            echo "::warning::@wacz-validator/tui smoke skipped — @wacz-validator/core not yet on the registry"
+          # The tui tarball declares `@wacz-validator/daemon` and
+          # `@wacz-validator/protocol` as runtime deps. pnpm rewrites
+          # `workspace:*` to a concrete version range at pack time, so the
+          # published manifest no longer carries the `workspace:` protocol —
+          # npx resolves those deps against the public registry. Until they
+          # are published, npm stops with E404 (today: daemon). We allow it to
+          # fail-soft for now and revisit when the publish-ready workflow
+          # becomes a real release pipeline.
+          #
+          # Fail-soft must not hide *why* it failed: the warning names the
+          # npm error (CAPTURE-520). The 72-hour limit above
+          # (NPM_CONFIG_MIN_RELEASE_AGE) stops npm with ETARGET ("No matching
+          # version found for <spec> with a date before …") or ENOVERSIONS
+          # ("No versions available for <name>"). While the limit is set, a
+          # version that is simply not published gives the same ETARGET text,
+          # so ask the registry once more with no age limit: if the version
+          # is there, the limit stopped npm; if not, it is not published.
+          rc=0
+          out=$(npx --yes "./${{ steps.pack-tui.outputs.tarball }}" --version 2>&1) || rc=$?
+          printf '%s\n' "$out"
+          if [ "$rc" -eq 0 ]; then
+            exit 0
+          fi
+          code=$(printf '%s\n' "$out" | sed -n 's/^npm error code \([A-Z0-9]*\)$/\1/p' | head -n 1)
+          case "$code" in
+            ETARGET|ENOVERSIONS)
+              spec=$(printf '%s\n' "$out" | sed -n 's/^npm error notarget No matching version found for \(.*\) with a date before .*$/\1/p' | head -n 1)
+              if [ -z "$spec" ]; then
+                spec=$(printf '%s\n' "$out" | sed -n 's/^npm error No versions available for \(.*\)$/\1/p' | head -n 1)
+              fi
+              if [ -n "$spec" ] && [ -n "$(NPM_CONFIG_MIN_RELEASE_AGE=0 npm view "$spec" version 2>/dev/null)" ]; then
+                echo "::warning title=pack-smoke tui - 72-hour limit::@wacz-validator/tui smoke skipped — $spec is on the registry, but no matching version is older than ${NPM_CONFIG_MIN_RELEASE_AGE} days ($code)"
+              else
+                echo "::warning title=pack-smoke tui - not published::@wacz-validator/tui smoke skipped — ${spec:-a dependency} has no matching version on the registry even with no age limit, or the registry did not answer ($code)"
+              fi
+              ;;
+            E404)
+              missing=$(printf '%s\n' "$out" | sed -n "s/^npm error 404 *The requested resource '\([^']*\)'.*/\1/p" | head -n 1)
+              echo "::warning title=pack-smoke tui - not on the registry::@wacz-validator/tui smoke skipped — ${missing:-a dependency} is not on the registry (E404)"
+              ;;
+            *)
+              echo "::warning title=pack-smoke tui - failed::@wacz-validator/tui smoke skipped — npx exited $rc (npm error code: ${code:-none}); see the log above"
+              ;;
+          esac
 
       - name: Publish dry-run (all workspaces)
         # `pnpm publish --dry-run` writes nothing to the registry and
