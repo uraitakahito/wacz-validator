@@ -95,6 +95,12 @@ jobs:
           echo "Packed: $tarball"
 
       - name: Smoke wacz-validator-validate from a clean directory
+        # この folder には lock も .npmrc も無いので、npm は tarball の第三者の依存を
+        # registry のその時の版で解く。公開から 72 時間（3 日）に満たない版を選ばない
+        # ように、npm の min-release-age を env で渡す（CAPTURE-520。repo の
+        # pnpm-workspace.yaml の minimumReleaseAge: 4320 と同じ長さ。npm 11.10 から効く）。
+        env:
+          NPM_CONFIG_MIN_RELEASE_AGE: "3"
         run: |
           mkdir -p /tmp/wacz-validator-smoke-cli
           cp "${GITHUB_WORKSPACE}/packages/contract/${{ steps.pack-contract.outputs.tarball }}" /tmp/wacz-validator-smoke-cli/
@@ -114,6 +120,9 @@ jobs:
           npx wacz-validator-validate --version
 
       - name: Smoke @wacz-validator/tui from a clean directory
+        # npx も、tarball の依存を registry から入れる。上の step と同じ制限。
+        env:
+          NPM_CONFIG_MIN_RELEASE_AGE: "3"
         run: |
           mkdir -p /tmp/wacz-validator-smoke-tui
           cp "${GITHUB_WORKSPACE}/packages/tui/${{ steps.pack-tui.outputs.tarball }}" /tmp/wacz-validator-smoke-tui/
