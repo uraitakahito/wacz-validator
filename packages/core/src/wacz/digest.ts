@@ -1,14 +1,13 @@
 /**
  * WACZ validation 用の SHA-256 helper。
  *
- * WACZ は 2 つの異なる digest フォーマットを使う:
+ * WACZ の digest は 2 つのフォーマットで現れる:
  *   - `datapackage.json` resource hash:    `sha256:<hex>`     (この module)
- *   - WARC `WARC-Payload-Digest` header:   `sha256:<base32>`  (`warc/payload-digest`
- *                                                              rule が使う。rule は
- *                                                              Base16 の値も読む)
+ *   - WARC `WARC-Payload-Digest` header:   `sha256:<base32>` か `sha256:<hex>`
+ *                                          (`warc/payload-digest` rule が両方を読む。
+ *                                          BrowserHive は v34.0.0 から hex)
  *
- * 後で片方を触る人にこの非対称性が見えるよう、2 形式を 1 モジュール
- * にまとめている。
+ * 後で片方を触る人に 2 つの形が見えるよう、1 モジュールにまとめている。
  */
 import { createHash } from "node:crypto";
 

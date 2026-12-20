@@ -24,9 +24,11 @@
  * digest の値は Base32 (RFC 4648、uppercase、padding なし) と Base16
  * (16 進) のどちらでも読む。WARC 1.1 は書き方を決めておらず、注釈
  * (recommendation #80) は Base32 を大文字・Base16 を小文字で書き、読む側は
- * 大小と padding を揃えて読むことを勧める。BrowserHive・Webrecorder は
- * Base32、Scoop は Base16 で書く (Base32 とだけ比べていたころは、Scoop の
- * 正しい digest を全部「不一致」と言っていた)。他のアルゴリズム (`sha1:...` 等) を emit する
+ * 大小と padding を揃えて読むことを勧める。Webrecorder は Base32、Scoop は
+ * Base16 で書く (Base32 とだけ比べていたころは、Scoop の正しい digest を全部
+ * 「不一致」と言っていた)。BrowserHive は v33.0.0 (WARC Profile 1.8.0) まで
+ * padding なしの Base32、v34.0.0 (WARC Profile 1.9.0) から小文字の Base16 で
+ * 書く。どちらの版の WACZ も読めるよう、両方を読む。他のアルゴリズム (`sha1:...` 等) を emit する
  * producer は warning ではなく info レベルの note として受け入れる。
  * spec が任意の `algorithm:value` を許容しており、wacz-validator は
  * spec-coverage suite ではないため。
