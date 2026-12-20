@@ -154,6 +154,21 @@ describe("browserhive/digest-form", () => {
     expect(await run([first, resource([["WARC-Block-Digest", base32(BODY)], ["WARC-Payload-Digest", base32(BODY)]])])).toEqual([]);
   });
 
+  it("名乗りは本ごとに読む（名乗らない本が名の順で先でも、後ろの 1.9.0 の本を見る）", async () => {
+    const base32Only = (): Buffer => resource([["WARC-Payload-Digest", base32(BODY)]]);
+    const report = await reportFor(
+      {
+        extraWarcs: [
+          { name: "data-001.warc.gz", omitWarcinfo: true, rawMembers: [warcinfo(WARC_1_8, base32), base32Only()] },
+          { name: "data-002.warc.gz", omitWarcinfo: true, rawMembers: [warcinfo(WARC_1_9), base32Only()] },
+        ],
+      },
+      "browserhive",
+    );
+    const issues = report.issues.filter((issue) => issue.rule === RULE);
+    expect(issues.map((issue) => issue.location?.entry)).toEqual(["archive/data-002.warc.gz"]);
+  });
+
   it("先頭が warcinfo でない本は見ない（後ろの warcinfo が 1.9.0 を名乗っても）", async () => {
     expect(await run([resource([["WARC-Payload-Digest", base32(BODY)]]), warcinfo(WARC_1_9, base32)])).toEqual([]);
   });
