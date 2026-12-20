@@ -231,6 +231,8 @@
   "browserhive/http-message-length.transfer-encoding": "{url}: この {type} の HTTP のメッセージが Transfer-Encoding: {value} を持つのに、レコードは本文を transfer coding を外して持つ",
   "browserhive/http-message-length.http-length-missing": "{url}: この request は {actual} バイトの本文を持つのに Content-Length が無い —— Content-Length も Transfer-Encoding も無い HTTP/1.1 の要求は、本文を持たないと読まれる",
   "browserhive/http-message-length.truncated-body": "{url}: この request は WARC-Truncated: unspecified（本文を得られなかった）なのに、HTTP の見出しの後に {bytes} バイトある",
+  "browserhive/digest-form.desc": "browserhive: 先頭の warcinfo が BrowserHive WARC Profile 1.9.0 以上を名乗る WARC の本では、どの記録の WARC-Block-Digest・WARC-Payload-Digest の値も、sha256: に SHA-256 の digest を小文字の 16 進数字 64 字で続けた物。値がバイト列と合うかは warc/payload-digest が見る。1.8.0 以下を名乗る本（埋めない base32 で書いた）は見ない。",
+  "browserhive/digest-form.form": "{url}: この {type} の記録の {field} が {value} —— sha256: と小文字の 16 進 64 字でない",
   "browserhive/logs-shape.desc": "browserhive: 取り込みのログ logs/capture.jsonl が在り、各行が BrowserHive WACZ Profile 1.19.0 の定める member を持つ JSON のオブジェクト —— profile は browserhive:log/1、at は RFC 3339 の時刻、ms は 0 以上の整数で前の行より小さくならない、source と level は決まった値のどれか、msg は文字列。script は source が script の行にだけ在り、settings.behaviors の項目を名指す。dpr は在れば settings.devicePixelRatios のどれか、truncated は在れば boolean。document が withheld を持てば、ページの行は無い（WACZ Profile 1.19.0）",
   "browserhive/logs-shape.missing": "logs/capture.jsonl が無い —— BrowserHive WACZ Profile 1.19.0 から、どの package もそこに取り込みのログを持つ（何も書かれなかったときは空のファイル）",
   "browserhive/logs-shape.not-json": "logs/capture.jsonl の {line} 行目が JSON のオブジェクトでない —— ログは 1 行に 1 つのオブジェクトの JSON Lines",
