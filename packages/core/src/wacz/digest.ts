@@ -1,14 +1,13 @@
 /**
  * WACZ validation 用の SHA-256 helper。
  *
- * WACZ は 2 つの異なる digest フォーマットを使う:
+ * WACZ の digest は 2 つのフォーマットで現れる:
  *   - `datapackage.json` resource hash:    `sha256:<hex>`     (この module)
- *   - WARC `WARC-Payload-Digest` header:   `sha256:<base32>`  (`warc/payload-digest`
- *                                                              rule が使う。rule は
- *                                                              Base16 の値も読む)
+ *   - WARC `WARC-Payload-Digest` header:   `sha256:<base32>` か `sha256:<hex>`
+ *                                          (`warc/payload-digest` rule が両方を読む。
+ *                                          BrowserHive は v34.0.0 から hex)
  *
- * 後で片方を触る人にこの非対称性が見えるよう、2 形式を 1 モジュール
- * にまとめている。
+ * 後で片方を触る人に 2 つの形が見えるよう、1 モジュールにまとめている。
  */
 import { createHash } from "node:crypto";
 
@@ -20,9 +19,9 @@ export const sha256Hex = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 /**
- * 与えた bytes に対する `sha256:<base32>` — WARC-Payload-Digest
- * フォーマット (RFC 4648 base32、padding なし、uppercase)。
- * `warc/payload-digest` rule が使う。hex バージョンの近くに置いて
+ * 与えた bytes に対する `sha256:<base32>` (RFC 4648 base32、padding なし、
+ * uppercase)。base32 で書かれた WARC-Payload-Digest (BrowserHive の v33.0.0 まで
+ * など) と比べるため、`warc/payload-digest` rule が使う。hex バージョンの近くに置いて
  * 両者の encoding が同期するようにしておく。
  */
 export const sha256Base32 = (bytes: Buffer): string => {
