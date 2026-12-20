@@ -19,9 +19,9 @@ export const sha256Hex = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 /**
- * 与えた bytes に対する `sha256:<base32>` — WARC-Payload-Digest
- * フォーマット (RFC 4648 base32、padding なし、uppercase)。
- * `warc/payload-digest` rule が使う。hex バージョンの近くに置いて
+ * 与えた bytes に対する `sha256:<base32>` (RFC 4648 base32、padding なし、
+ * uppercase)。base32 で書かれた WARC-Payload-Digest (BrowserHive の v33.0.0 まで
+ * など) と比べるため、`warc/payload-digest` rule が使う。hex バージョンの近くに置いて
  * 両者の encoding が同期するようにしておく。
  */
 export const sha256Base32 = (bytes: Buffer): string => {
