@@ -10,7 +10,12 @@
     "外す条件: @expressive-code/core が、postcss-nested を 7 以上で要求する版を出したとき。",
     "mermaid > katex: mermaid が要求する katex の範囲は、0.18.2 より前の版を含む。それらは",
     "GHSA-238p-pmpm-9mq7（low、修正版は 0.18.2）の対象なので、下限を上げる。",
-    "外す条件: mermaid が、katex を 0.18.2 以上で要求する版を出したとき。"
+    "外す条件: mermaid が、katex を 0.18.2 以上で要求する版を出したとき。",
+    "svgo > css-what: astro が持つ svgo 4.1.0（最新）は css-what ^7.0.0 と css-select ^6.0.0（これも",
+    "css-what ^7.0.0）を要求する。7 系は GHSA-4x64-245j-54h4・GHSA-2xp8-p559-r942・GHSA-9j36-46c5-8qff",
+    "（moderate、修正版は 8.1.0）の対象。8.0.0 の変更は ESM だけになったことで、css-select 6 の CommonJS の",
+    "build も Node 22.12 からの require(esm) で読める（Node 26 で svgo を動かして確かめた。CAPTURE-574）。",
+    "外す条件: svgo が、css-what を 8.1.0 以上で要求する版を出したとき。"
   ],
   "name": "wacz-validator-docs-site",
   "type": "module",
@@ -36,6 +41,9 @@
     },
     "mermaid": {
       "katex": "^0.18.2"
+    },
+    "svgo": {
+      "css-what": "^8.1.0"
     }
   }
 }
