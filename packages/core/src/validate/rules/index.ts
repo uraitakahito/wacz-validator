@@ -29,6 +29,7 @@ import { browserhiveFrameSnapshotsRule } from "./browserhive-frame-snapshots.js"
 import { browserhiveScreenshotsRule } from "./browserhive-screenshots.js";
 import { browserhiveRedactedRecordsRule } from "./browserhive-redacted-records.js";
 import { browserhiveHttpMessageLengthRule } from "./browserhive-http-message-length.js";
+import { browserhiveDigestFormRule } from "./browserhive-digest-form.js";
 import { browserhiveLogsShapeRule } from "./browserhive-logs-shape.js";
 import { browserhiveTraceShapeRule } from "./browserhive-trace-shape.js";
 import { browserhiveRandomShapeRule } from "./browserhive-random-shape.js";
@@ -181,6 +182,9 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   // response・request のレコードの HTTP の Content-Length が持つ本文の長さを言い、Transfer-Encoding を持たないか
   // (WARC Profile 1.6.0・1.7.0)。送る本文を持たない応答や、本文を得られなかった要求に、送った長さや chunked が残っていないか。
   browserhiveHttpMessageLengthRule,
+  // どの記録の WARC-Block-Digest・WARC-Payload-Digest も sha256: と小文字の 16 進 64 字か (WARC Profile 1.9.0)。
+  // 値が合うかは warc/payload-digest が見る。
+  browserhiveDigestFormRule,
   // 取り込みのログ logs/capture.jsonl が在り、各行が決まった member と値を持ち、settings と document に合うか
   // (WACZ Profile 1.19.0)。
   browserhiveLogsShapeRule,
