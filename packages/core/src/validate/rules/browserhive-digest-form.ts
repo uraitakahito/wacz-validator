@@ -6,8 +6,11 @@
  * 推さずに、自分で計算した digest と比べられるようにするため（埋めない base32 は、読み手によって全部落とされる）。
  *
  * 見るのは形だけ。値が payload と合うかは `warc/payload-digest` が言う（16 進も base32 も読む）。だから
- * payload の無い記録（warcinfo・metadata）・revisit・分割した記録の欄も、ここでは見る。同じ欄が 2 つある記録は、
- * どちらの値も見る。
+ * payload の無い記録（warcinfo・metadata）・revisit・分割した記録の欄も、ここでは見る。
+ *
+ * **同じ欄が 2 つある記録は、どちらの値も見る。** ほかの規則は `getHeader` のとおり後ろの値で見るが、節は
+ * 「every … field」と欄ごとに決めるので、前の値だけが外れていても言う。値の後ろの空白は落としてから見る
+ * （`parseWarcRecord` は前の空白だけを落とす）。
  *
  * **archive 自身の宣言 (`conformsTo`) で分ける。** 見るのは、先頭の warcinfo が BrowserHive WARC Profile の 1.9.0 以上を
  * 名乗る本だけ。1.8.0 までは書き方を決めておらず、BrowserHive はその版の本に埋めない base32 で書いた。名乗りが無いか

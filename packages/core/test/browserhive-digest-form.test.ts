@@ -18,6 +18,7 @@ const RULE = "browserhive/digest-form";
 const WARC_PROFILE = "https://uraitakahito.github.io/browserhive-warc-spec";
 const WARC_1_8 = `${WARC_PROFILE}/1.8.0/`;
 const WARC_1_9 = `${WARC_PROFILE}/1.9.0/`;
+const WARC_1_10 = `${WARC_PROFILE}/1.10.0/`;
 const WARC_2_0 = `${WARC_PROFILE}/2.0.0/`;
 const ENTRY = "data-001.warc.gz";
 const URI = "https://site.test/start";
@@ -118,12 +119,19 @@ describe("browserhive/digest-form", () => {
     expect(issues.map((issue) => issue.params?.["type"])).toEqual(["revisit", "metadata", "continuation"]);
   });
 
-  it("同じ欄が 2 つあれば、どちらの値も見る", async () => {
+  it.each([
+    ["前が base32・後ろが 16 進", [base32(BODY), hex(BODY)]],
+    ["前が 16 進・後ろが base32", [hex(BODY), base32(BODY)]],
+  ])("同じ欄が 2 つあれば、どちらの値も見る（%s）", async (_label, values) => {
     const issues = await run([
       warcinfo(WARC_1_9),
-      resource([["WARC-Payload-Digest", base32(BODY)], ["WARC-Payload-Digest", hex(BODY)]]),
+      resource(values.map((value) => ["WARC-Payload-Digest", value] as const)),
     ]);
     expect(said(issues)).toEqual([["WARC-Payload-Digest", base32(BODY)]]);
+  });
+
+  it("値の後ろの空白は落としてから見る", async () => {
+    expect(await run([warcinfo(WARC_1_9), resource([["WARC-Payload-Digest", `${hex(BODY)}  `]])])).toEqual([]);
   });
 
   it("欄の名の大小は問わない", async () => {
@@ -131,13 +139,17 @@ describe("browserhive/digest-form", () => {
     expect(said(issues)).toEqual([["warc-payload-digest", base32(BODY)]]);
   });
 
-  it("1.9.0 より後の版（2.0.0）を名乗る本も見る", async () => {
-    expect(await run([warcinfo(WARC_2_0), resource([["WARC-Payload-Digest", base32(BODY)]])])).toHaveLength(1);
+  it.each([
+    ["1.10.0（字で比べると 1.9.0 より小さい）", WARC_1_10],
+    ["2.0.0", WARC_2_0],
+  ])("1.9.0 より後の版（%s）を名乗る本も見る", async (_label, declared) => {
+    expect(await run([warcinfo(declared), resource([["WARC-Payload-Digest", base32(BODY)]])])).toHaveLength(1);
   });
 
   it.each([
     ["1.8.0 を名乗る本", warcinfo(WARC_1_8, base32)],
     ["名乗りの無い本", warcinfo(null, base32)],
+    ["版でない latest/ を名乗る本", warcinfo(`${WARC_PROFILE}/latest/`, base32)],
   ])("%s は base32 でも見ない", async (_label, first) => {
     expect(await run([first, resource([["WARC-Block-Digest", base32(BODY)], ["WARC-Payload-Digest", base32(BODY)]])])).toEqual([]);
   });
