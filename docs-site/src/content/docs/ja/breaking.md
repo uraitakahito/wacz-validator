@@ -35,7 +35,7 @@ pnpm run stack:up
 WACZ=$(curl -sS --cacert dev-stack/tls/insecure-dev-tls-ca.crt \
   -H 'content-type: application/json' \
   -d '{"url":"https://www.iana.org/","labels":["chain-demo"],
-       "captureFormats":{"png":false,"webp":false,"html":false,
+       "captureFormats":{"webp":false,"html":false,
                          "links":false,"mhtml":false,"wacz":true}}' \
   https://127.0.0.1:50061/captures \
   | jq -r .report.artifacts.wacz)
