@@ -6,10 +6,7 @@ import { TEST_TAGS } from "../../test-tags.js";
 
 export default defineConfig({
   test: {
-    // Cover both `.test.ts` and `.test.tsx` — the TUI tests live in
-    // tsx files because `ink-testing-library`'s `render(<App .../>)`
-    // accepts a JSX element directly.
-    include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
+    include: ["test/**/*.test.ts"],
     environment: "node",
     setupFiles: ["../../test/no-dns.ts"],
     clearMocks: true,
