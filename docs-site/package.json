@@ -15,7 +15,14 @@
     "css-what ^7.0.0）を要求する。7 系は GHSA-4x64-245j-54h4・GHSA-2xp8-p559-r942・GHSA-9j36-46c5-8qff",
     "（moderate、修正版は 8.1.0）の対象。8.0.0 の変更は ESM だけになったことで、css-select 6 の CommonJS の",
     "build も Node 22.12 からの require(esm) で読める（Node 26 で svgo を動かして確かめた。CAPTURE-574）。",
-    "外す条件: svgo が、css-what を 8.1.0 以上で要求する版を出したとき。"
+    "外す条件: svgo が、css-what を 8.1.0 以上で要求する版を出したとき。",
+    "svgo > css-select > domutils: svgo 4.1.0 が連れてくる css-select 6 が ^3.2.2 を要求する。3 系は GHSA-42h4-gpjh-8xhf・",
+    "GHSA-67qx-9g9r-35qr（high）・GHSA-qx47-vpjg-465w・GHSA-f3vc-4w2g-4762・GHSA-5pwf-qwq7-cwxj・GHSA-pvqx-4ghw-x6gp",
+    "（moderate、修正版は 4.1.0）の対象で、3 系に修正版は無い。css-select 6 が domutils を使うのは adapter を",
+    "渡されなかった時の既定だけで、svgo は呼ぶたびに自前の adapter を渡す（svgo/lib/xast.js）（t-uray）。",
+    "svgo の中に入れ子にするのは、top-level に css-select を置くと、css-select の下で svgo > css-what が効かなくなり、",
+    "css-select の下に css-what 7.0.0 が戻るため（npm 11 で試した）。",
+    "外す条件: svgo が、css-select を 7 以上で要求する版を出したとき。"
   ],
   "name": "wacz-validator-docs-site",
   "type": "module",
@@ -43,7 +50,10 @@
       "katex": "^0.18.2"
     },
     "svgo": {
-      "css-what": "^8.1.0"
+      "css-what": "^8.1.0",
+      "css-select": {
+        "domutils": "^4.1.0"
+      }
     }
   }
 }
