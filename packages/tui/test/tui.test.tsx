@@ -461,7 +461,6 @@ describe("tui — content view (行の窓)", () => {
     "WARC-Target-URI: https://en.wikipedia.org/wiki/World_Wide_Web",
   ];
 
-
   it("Layout で enter: 全幅 content view に開く(ツリーは消える)", async () => {
     const { bridge } = bridgeOf(warcLines);
     const { lastFrame, press } = await mount(
@@ -707,7 +706,6 @@ describe("tui — records view (WARC はレコードの一覧で開く)", () => 
             },
       ),
   };
-
 
   it("enter で一覧: 種別・状態・content-type・URI と、索引の印", async () => {
     const { lastFrame, press } = await mount(

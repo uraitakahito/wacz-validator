@@ -14,24 +14,41 @@
  *
  * - **React の `act`**: 中で起きた更新を、effect と、それが起こす描き直しまで
  *   流し切ってから返る。`mount` と `press` が返った時、画面はもう落ち着いている。
+ *   待つのは microtask と effect でつながる更新まで。timer や本物の I/O で解ける
+ *   Promise の後の更新は待たない。そういう更新が漏れたら、試験を落とす (下の見張り)。
  * - **大きさを決めた stdout**: `rows` を持たない stdout (`ink-testing-library` の物)
  *   だと、Ink は端末の大きさを知ろうとして、大きさを読むたびに `tput` を 2 回、
  *   同期で起こす (`terminal-size`)。描きが遅くなるうえ、試験を流した端末の大きさで
  *   画面が変わる。本物の CLI は TTY でしか動かないので、この道は試験だけが通っていた。
  */
 import { EventEmitter } from "node:events";
+import { format } from "node:util";
 import { render } from "ink";
 import { act, type ReactElement } from "react";
-import { onTestFinished } from "vitest";
+import { afterEach, expect, onTestFinished } from "vitest";
 
 // React に「更新は act で包む」と伝える印。無いと act が警告を出す。
 // 有ると、act の外で起きた更新を React が console.error で知らせる。
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// 見張り: act の外の更新は、画面をいつ読むかで結果が変わる印 (= たまに落ちる試験の元)。
+// 知らせは log に流れるだけで気づきにくいので、出たらその試験を落とす。
+const outsideAct: string[] = [];
+const consoleError = console.error;
+console.error = (...args: unknown[]): void => {
+  const message = format(...args);
+  if (message.includes("not wrapped in act")) outsideAct.push(message);
+  consoleError(...args);
+};
+afterEach(() => {
+  expect(outsideAct.splice(0), "act の外で起きた更新").toEqual([]);
+});
+
 /**
  * 単独の ESC が鍵として渡るまでの、Ink の待ち (ink の `App.js` の
  * `pendingInputFlushDelayMilliseconds`)。ESC は矢印などの列の頭でもあるので、
- * Ink は続きの byte が来ないかをこの長さだけ待つ。
+ * Ink は続きの byte が来ないかをこの長さだけ待つ。公開されていない値の写しなので、
+ * Ink を上げたら照らす (`press` の待ちより長くなると、ESC の試験が毎回落ちる)。
  */
 const INK_ESCAPE_FLUSH_MS = 20;
 
