@@ -115,6 +115,7 @@ export const browserhiveBehaviorsShapeRule: ValidationRule = {
           issue(fault.key, { line, found: fault.found }, lineNumber);
           break;
         case "missing-member":
+        case "not-a-string":
           issue(fault.key, { line, members: fault.members }, lineNumber);
           break;
         default:

@@ -374,4 +374,55 @@ describe("browserhive/behaviors-shape: WACZ Profile 1.32.0 から", () => {
     const issues = await run([entry("hidden-1", "digest")], undefined);
     expect(keys(issues)).toEqual([`${RULE}.missing-entry`]);
   });
+
+  /**
+   * 仕様は member の数で言う。値が文字列でない member も、在れば 1 つに数える ——
+   * `"source": null` と `digest` を並べた行は、digest の行として通してはいけない。
+   */
+  it.each([
+    ["source が null で digest が在る", { source: null, digest: DIGEST }],
+    ["source が在って digest が数", { source: "document.title;", digest: 123 }],
+  ])("member を 2 つとも持つ行を落とす: %s", async (_name, members) => {
+    const issues = await run(
+      [entry("hidden-1", "digest")],
+      [{ profile: "browserhive:behaviors/2", id: "hidden-1", ...members }],
+    );
+    expect(keys(issues)).toEqual([`${RULE}.source-and-digest`]);
+  });
+
+  it("在る member が文字列でなければ落とす", async () => {
+    const issues = await run(
+      [entry("hidden-1", "digest")],
+      [{ profile: "browserhive:behaviors/2", id: "hidden-1", digest: 123 }],
+    );
+    expect(keys(issues)).toEqual([`${RULE}.not-a-string`]);
+    expect(issues[0]?.params?.["members"]).toBe("digest");
+  });
+
+  /**
+   * **1 回の報告で言い切る。** 欠けや余りが在っても、組になった物の archive の食い違いと順の違いを言う。
+   * 欠けを直して流し直すまで次の誤りが出ない、という形にしない。
+   */
+  it("行の欠けが在っても、組になった物の archive の食い違いを言う", async () => {
+    const issues = await run([entry("a", "source"), entry("b", "digest")], [digestLine("a")]);
+    expect(keys(issues).sort()).toEqual([`${RULE}.archive-mismatch`, `${RULE}.source-missing`].sort());
+  });
+
+  it("順が違っていても、組になった物の archive の食い違いを言う", async () => {
+    const issues = await run(
+      [entry("a", "source"), entry("b", "source")],
+      [digestLine("b"), digestLine("a")],
+    );
+    expect(keys(issues).sort()).toEqual(
+      [`${RULE}.archive-mismatch`, `${RULE}.archive-mismatch`, `${RULE}.order`].sort(),
+    );
+  });
+
+  it("行の余りが在っても、組になった物の順の違いを言う", async () => {
+    const issues = await run(
+      [entry("a", "source"), entry("b", "source")],
+      [sourceLine("b"), sourceLine("a"), sourceLine("c")],
+    );
+    expect(keys(issues).sort()).toEqual([`${RULE}.line-without-entry`, `${RULE}.order`].sort());
+  });
 });

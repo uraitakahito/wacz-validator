@@ -78,6 +78,7 @@ export type LineFault =
   | { key: "not-json" }
   | { key: "unknown-profile"; found: string }
   | { key: "missing-member"; members: string }
+  | { key: "not-a-string"; members: string }
   | { key: "empty-source" }
   | { key: "source-and-digest" }
   | { key: "digest-form" };
@@ -118,10 +119,12 @@ export const checkScriptLines = (
       continue;
     }
     const id = parsed["id"];
-    const hasSource = typeof parsed["source"] === "string";
-    const hasDigest = withDigest && typeof parsed["digest"] === "string";
+    // 仕様は member の数で言う (「`source` と `digest` のちょうどどちらか 1 つ」)。値が文字列かでなく、member が
+    // 在るかで数える —— `"source": null` と `digest` を並べた行は、member を 2 つ持つ。
+    const hasSource = "source" in parsed;
+    const hasDigest = withDigest && "digest" in parsed;
     const missing = [
-      ...(typeof id === "string" ? [] : ["id"]),
+      ...("id" in parsed ? [] : ["id"]),
       ...(hasSource || hasDigest ? [] : [withDigest ? "source / digest" : "source"]),
     ];
     if (missing.length > 0) {
@@ -129,10 +132,24 @@ export const checkScriptLines = (
       if (typeof id === "string") lines.push({ lineNumber, id });
       continue;
     }
-    // ここまで来れば id は文字列。
-    const name = id as string;
+    // 在る member は、どれも文字列。
+    const notStrings = [
+      ...(typeof id === "string" ? [] : ["id"]),
+      ...(hasSource && typeof parsed["source"] !== "string" ? ["source"] : []),
+      ...(hasDigest && typeof parsed["digest"] !== "string" ? ["digest"] : []),
+    ];
+    if (typeof id !== "string") {
+      faults.push({ lineNumber, fault: { key: "not-a-string", members: notStrings.join(", ") } });
+      continue;
+    }
+    const name = id;
     if (hasSource && hasDigest) {
       faults.push({ lineNumber, fault: { key: "source-and-digest" } });
+      lines.push({ lineNumber, id: name });
+      continue;
+    }
+    if (notStrings.length > 0) {
+      faults.push({ lineNumber, fault: { key: "not-a-string", members: notStrings.join(", ") } });
       lines.push({ lineNumber, id: name });
       continue;
     }
@@ -207,8 +224,9 @@ export type PairingFault =
 /**
  * 1.32.0 からの突き合わせ。項目と行は同じ顔ぶれで同じ順に並び、項目の `archive` は行が持つ物と合う。
  *
- * 顔ぶれが違えば、欠けた側を 1 つずつ言う。顔ぶれが同じで順だけ違えば、1 度だけ言う。
- * 同じ名前が 2 度出る事は在りうる (名前に決まりは無い) ので、数で比べる。
+ * **1 回の報告で言い切る。** 同じ名前どうしを、出てくる順に組にする (同じ名前が 2 度出る事は在りうる —— 名前に
+ * 決まりは無い —— ので、数で組む)。組にならなかった項目と行を 1 つずつ言い、組になった物は、欠けや余りが
+ * 在っても、`archive` の食い違いと順の違いを照らす。欠けを直すまで次の誤りが出ない、という形にしない。
  */
 export const pairEntriesWithLines = (
   entries: readonly SettingsEntry[],
@@ -221,37 +239,29 @@ export const pairEntriesWithLines = (
     }
   }
 
-  const sameOrder =
-    entries.length === lines.length && entries.every((entry, i) => entry.id === lines[i]?.id);
-  if (!sameOrder) {
-    const spare = new Map<string, number>();
-    for (const line of lines) spare.set(line.id, (spare.get(line.id) ?? 0) + 1);
-    let unmatched = 0;
-    for (const entry of entries) {
-      const left = spare.get(entry.id) ?? 0;
-      if (left === 0) {
-        faults.push({ key: "source-missing", id: entry.id });
-        unmatched += 1;
-      } else {
-        spare.set(entry.id, left - 1);
-      }
-    }
-    for (const line of [...lines].reverse()) {
-      const left = spare.get(line.id) ?? 0;
-      if (left > 0) {
-        faults.push({ key: "line-without-entry", id: line.id, lineNumber: line.lineNumber });
-        spare.set(line.id, left - 1);
-        unmatched += 1;
-      }
-    }
-    if (unmatched === 0) faults.push({ key: "order" });
-    return faults;
-  }
+  // 名前ごとに、まだ組になっていない行の位置を、出てくる順に持つ。
+  const waiting = new Map<string, number[]>();
+  lines.forEach((line, index) => {
+    const queue = waiting.get(line.id);
+    if (queue === undefined) waiting.set(line.id, [index]);
+    else queue.push(index);
+  });
 
-  entries.forEach((entry, i) => {
-    const line = lines[i];
-    if (line?.archive === undefined) return;
-    if ((entry.archive === "source" || entry.archive === "digest") && entry.archive !== line.archive) {
+  /** 組になった行の位置。項目の順。 */
+  const paired: number[] = [];
+  for (const entry of entries) {
+    const index = waiting.get(entry.id)?.shift();
+    if (index === undefined) {
+      faults.push({ key: "source-missing", id: entry.id });
+      continue;
+    }
+    paired.push(index);
+    const line = lines[index];
+    if (
+      line?.archive !== undefined &&
+      (entry.archive === "source" || entry.archive === "digest") &&
+      entry.archive !== line.archive
+    ) {
       faults.push({
         key: "archive-mismatch",
         id: entry.id,
@@ -260,6 +270,19 @@ export const pairEntriesWithLines = (
         found: line.archive,
       });
     }
+  }
+
+  // 組にならなかった行。行の順で言う。
+  const taken = new Set(paired);
+  lines.forEach((line, index) => {
+    if (!taken.has(index)) {
+      faults.push({ key: "line-without-entry", id: line.id, lineNumber: line.lineNumber });
+    }
   });
+
+  // 組になった物どうしの順。項目の順に並べた行の位置が、昇順でなければ順が違う。
+  if (paired.some((index, i) => i > 0 && index < (paired[i - 1] ?? index))) {
+    faults.push({ key: "order" });
+  }
   return faults;
 };

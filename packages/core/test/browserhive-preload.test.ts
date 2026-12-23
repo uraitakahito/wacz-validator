@@ -128,16 +128,29 @@ describe("browserhive/preload-shape", () => {
     /**
      * もう片方。ファイルだけが在ると、設定だけを読んだ読み手は「1 本も持ち込まれなかった」と信じる。
      */
-    it.each([
-      ["空の配列", settingsWith([])],
-      ["member が無い", settingsWith()],
-    ])("ファイルが在るのに settings.preload が %s なら落とす", async (_name, settings) => {
+    it("ファイルが在るのに settings.preload が空の配列なら落とす", async () => {
       const issues = await run({
         conformsTo: WACZ_1_31,
-        settings,
+        settings: settingsWith([]),
         preloadScripts: [oldLine("hide-webdriver")],
       });
       expect(keys(issues)).toEqual([`${RULE}.entry-without-member`]);
+    });
+
+    /**
+     * `settings.preload` は 1.8.0 から必須の member。無ければ、「1 本も持ち込まれなかった」という主張そのものが
+     * 無い —— ファイルが在っても無くても咎める。この member を見る rule は、ほかに無い。
+     */
+    it.each([
+      ["ファイルも無い", undefined],
+      ["ファイルは在る", [oldLine("hide-webdriver")]],
+    ])("settings.preload の member が無ければ落とす: %s", async (_name, preloadScripts) => {
+      const issues = await run({
+        conformsTo: WACZ_1_31,
+        settings: settingsWith(),
+        ...(preloadScripts !== undefined && { preloadScripts }),
+      });
+      expect(keys(issues)).toEqual([`${RULE}.member-missing`]);
     });
 
     it("項目の行が無ければ落とす", async () => {
@@ -198,6 +211,11 @@ describe("browserhive/preload-shape", () => {
       expect((await run({ ...broken, conformsTo: WACZ_1_8 })).length).toBeGreaterThan(0);
       expect(await run({ ...broken, conformsTo: WACZ_1_7 })).toEqual([]);
       expect(await run(broken)).toEqual([]);
+      // member が無い事も、1.8.0 より前には言わない。
+      const without: FixtureOptions = { settings: settingsWith() };
+      expect((await run({ ...without, conformsTo: WACZ_1_8 })).length).toBeGreaterThan(0);
+      expect(await run({ ...without, conformsTo: WACZ_1_7 })).toEqual([]);
+      expect(await run(without)).toEqual([]);
     });
 
     it("spec の profile では当てない", async () => {
@@ -249,6 +267,14 @@ describe("browserhive/preload-shape", () => {
           ),
         ),
       ).toEqual([`${RULE}.missing-member`]);
+    });
+
+    it("member を 2 つとも持つ行（source が null でも）を落とす", async () => {
+      const issues = await at132(
+        [{ id: "hidden-1", archive: "digest" }],
+        [{ profile: "browserhive:preload/2", id: "hidden-1", source: null, digest: DIGEST }],
+      );
+      expect(keys(issues)).toEqual([`${RULE}.source-and-digest`]);
     });
 
     it("digest の形が違えば落とす", async () => {

@@ -9,9 +9,9 @@
  *
  * ## どの版でも (1.8.0 から)
  *
- *   1. **ファイルと member は 1 つの主張。** `preload/scripts.jsonl` が在ることと、`settings.preload` が
- *      空でないことは、揃っていなければならない。preload のスクリプトは何も報告できないので、
- *      パッケージが述べなければ、持ち込まれなかったのと区別が付かない
+ *   1. **ファイルと member は 1 つの主張。** `settings.preload` は必ず在り (空の配列が「1 本も持ち込まれなかった」を
+ *      述べる)、`preload/scripts.jsonl` が在ることと、member が空でないことは、揃っていなければならない。
+ *      preload のスクリプトは何も報告できないので、パッケージが述べなければ、持ち込まれなかったのと区別が付かない
  *   2. 各行が JSON として読め、その版の `profile` を名乗り、`id` とコードを持つ
  *   3. `settings.preload` の項目は、すべてここに行がある
  *
@@ -88,15 +88,18 @@ export const browserhivePreloadShapeRule: ValidationRule = {
     const entries = preloadEntriesFromSettings(capture);
     const raw = await readScriptLines(wacz, PRELOAD_ENTRY);
 
-    // ファイルが無い: member が空 (か、member ごと無い) なら「1 本も持ち込まれなかった」で揃っている。
-    // member ごと無いことを咎めるのは `browserhive/settings-shape` の仕事。
+    // `settings.preload` は 1.8.0 から必須の member。無ければ、「1 本も持ち込まれなかった」という主張そのものが
+    // 無い (空の配列が、その主張)。ファイルの有無に依らず咎める —— この member を見る rule は、ほかに無い。
+    if (entries === undefined) issue("member-missing", {});
+
+    // ファイルが無い: member が空なら「1 本も持ち込まれなかった」で揃っている。
     if (raw === null) {
       for (const { id } of entries ?? []) issue("missing-entry", { id });
       return ok(issues);
     }
 
-    // ファイルが在るのに、member が無いか空。片方だけでは適合しない。
-    if (entries === undefined || entries.length === 0) {
+    // ファイルが在るのに、member が空。片方だけでは適合しない (member が無い時は、上でもう言っている)。
+    if (entries !== undefined && entries.length === 0) {
       issue("entry-without-member", {});
     }
 
@@ -108,6 +111,7 @@ export const browserhivePreloadShapeRule: ValidationRule = {
           issue(fault.key, { line, found: fault.found }, lineNumber);
           break;
         case "missing-member":
+        case "not-a-string":
           issue(fault.key, { line, members: fault.members }, lineNumber);
           break;
         default:
