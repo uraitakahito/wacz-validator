@@ -26,7 +26,7 @@ const WACZ_1_15 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile
 const WACZ_1_16 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.16.0/";
 const WARC_1_0 = "https://uraitakahito.github.io/browserhive-warc-spec/1.0.0/";
 const WARC_1_1 = "https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/";
-/** BrowserHive 22.0.0 までの warcinfo が名乗っていた、WARC 1.1 そのものの頁。 */
+/** BrowserHive 22.0.0 までの warcinfo が名乗っていた、WARC 1.1 そのもののページ。 */
 const IIPC = "http://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/";
 const FIRST = "archive/data-000.warc.gz";
 const SECOND = "archive/data-001.warc.gz";
@@ -91,7 +91,7 @@ describe("browserhive/warcinfo-declares-profile", () => {
     expect(await run(archive())).toEqual([]);
   });
 
-  it("1 本だけが WARC 1.1 そのもの（IIPC の頁）を名乗れば、その本の error", async () => {
+  it("1 本だけが WARC 1.1 そのもの（IIPC のページ）を名乗れば、その本の error", async () => {
     expect(await run(archive({ second: { warcinfoLines: [`conformsTo: ${IIPC}`] } }))).toEqual([
       bad("value", { entry: SECOND, found: IIPC }, SECOND),
     ]);

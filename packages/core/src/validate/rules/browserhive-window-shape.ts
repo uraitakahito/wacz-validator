@@ -2,7 +2,7 @@
  * Rule: browserhive/window-shape (error · browserhive profile 限定)
  *
  * 開かせなかったウィンドウの記録（`window` の欄を持つ metadata）の形。
- * BrowserHive WACZ Profile 1.12.0 は、取り込みにウィンドウを開かせず、頁が求めた 1 回ごとに `window: not-opened` の
+ * BrowserHive WACZ Profile 1.12.0 は、取り込みにウィンドウを開かせず、ページが求めた 1 回ごとに `window: not-opened` の
  * metadata を書くと定める。見るのは 4 つ。`window` の値が `not-opened` であること、
  * `WARC-Target-URI` が在ること、`target` が在るなら `page` か `iframe` であること、
  * `action` を持たないこと（送らなかった要求の記録ではない）。
@@ -22,7 +22,7 @@ import { fieldRecord, parseWarcFieldsBody } from "../../wacz/named-fields.js";
 
 const RULE = "browserhive/window-shape";
 
-/** 頁がウィンドウを求める側。frame は別サイトの iframe で、browser が頁と別に走らせるもの。 */
+/** ページがウィンドウを求める側。frame は別サイトの iframe で、browser がページと別に走らせるもの。 */
 const ASKERS: ReadonlySet<string> = new Set(["page", "iframe"]);
 
 export const browserhiveWindowShapeRule: ValidationRule = {

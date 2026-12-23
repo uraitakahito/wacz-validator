@@ -41,7 +41,7 @@ const PAGES = "pages/pages.jsonl";
 const INDEX = "indexes/index.cdxj";
 const MAIN = "archive/data.warc.gz";
 
-/** 写した文書の URL。時点 B の前に、頁が History API で URL を替えた（文書は同じ）。 */
+/** 写した文書の URL。時点 B の前に、ページが History API で URL を替えた（文書は同じ）。 */
 const DOC_A = "https://site.test/";
 const DOC_B = "https://site.test/results";
 
@@ -196,7 +196,7 @@ describe("browserhive/snapshots", () => {
   };
 
   describe("capture scripts の後の時点の名は、archive の版で決まる", () => {
-    // 1.18.0 からの版は、頁の一覧の頭に文書の行（stage 無し）を持つ
+    // 1.18.0 からの版は、ページの一覧の頭に文書の行（stage 無し）を持つ
     const docRow = { id: "task-1", url: DOC_A, ts: "2026-11-02T01:20:03.502Z", title: "Shop" };
     const archive30 = (shot: Shot, conformsTo: string): FixtureOptions =>
       archive({

@@ -9,7 +9,7 @@
  *     決められない。WARC 1.1 では欄の名前の大文字小文字を区別しないので、`ConformsTo` も同じ欄に数え、
  *     折り返した値はつないで読む（`wacz/named-fields.ts` の `fieldValues`）
  *   - 値が BrowserHive WARC Profile の版の URL (`https://uraitakahito.github.io/browserhive-warc-spec/N.N.N/`)。
- *     WARC 1.1 そのもの (IIPC の頁) を名乗る本は、BrowserHive の決まりに辿り着けない
+ *     WARC 1.1 そのもの (IIPC のページ) を名乗る本は、BrowserHive の決まりに辿り着けない
  *   - 全部の本で同じ値。1 つの取り込みは 1 つの producer が書くので、版が違えば、別の取り込みの本が
  *     混ざったか、取り込みの途中で書き手が変わった
  *
@@ -17,7 +17,7 @@
  * first-record が言う。
  *
  * **archive 自身の宣言 (`conformsTo`) で分ける。** WACZ Profile 1.15.0 までの archive の WARC は、
- * WARC 1.1 の頁を名乗っていた。それは当時の決まりどおりなので、1.16.0 より前を名乗る archive と、
+ * WARC 1.1 のページを名乗っていた。それは当時の決まりどおりなので、1.16.0 より前を名乗る archive と、
  * 名乗りが無いか読めない archive には当てない。
  *
  * Spec: https://uraitakahito.github.io/browserhive-warc-spec/1.0.0/#warcinfo

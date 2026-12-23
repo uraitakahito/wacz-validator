@@ -595,7 +595,7 @@ describe("browserhive/document-withheld", () => {
       expect(issues.map((i) => `${i.severity} ${i.messageKey}`)).toEqual([`warning ${RULE}.not-in-archive`]);
     });
 
-    describe("頁の中で URL だけが替わった文書（pushState）は、その URL の要求も応答も無い", () => {
+    describe("ページの中で URL だけが替わった文書（pushState）は、その URL の要求も応答も無い", () => {
       /** `DOC` の応答が無い archive に、metadata を足した形。 */
       const pushed = (metadata: NonNullable<FixtureOptions["warcMetadata"]>): FixtureOptions =>
         written({}, {

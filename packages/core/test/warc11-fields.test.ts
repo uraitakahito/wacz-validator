@@ -7,7 +7,7 @@
  * 対応表（下の `EXPECTED`）と目録を全部の欄 × 全部の type で突き合わせる。目録を 1 か所だけ
  * 書き換えると、ここが落ちる。
  *
- * アンカーは、注釈つき WARC 1.1 の頁の見出しの id（2026-11-01 に頁から取った）。
+ * アンカーは、注釈つき WARC 1.1 のページの見出しの id（2026-11-01 にページから取った）。
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -19,7 +19,7 @@ import {
   type WarcRecordType,
 } from "../src/validate/warc11-fields.js";
 
-/** 注釈つき WARC 1.1 の頁にある見出しの id（名前付き欄の節）。 */
+/** 注釈つき WARC 1.1 のページにある見出しの id（名前付き欄の節）。 */
 const PAGE_ANCHORS = new Set([
   "warc-record-id-mandatory",
   "content-length-mandatory",
@@ -95,7 +95,7 @@ describe("WARC 1.1 の欄の目録", () => {
     expect(WARC11_FIELDS.filter((spec) => spec.repeatable === true).map((spec) => spec.name)).toEqual(["WARC-Concurrent-To"]);
   });
 
-  it("どの欄のアンカーも頁の見出しに在る", () => {
+  it("どの欄のアンカーもページの見出しに在る", () => {
     for (const spec of WARC11_FIELDS) expect(PAGE_ANCHORS.has(spec.anchor), spec.name).toBe(true);
   });
 

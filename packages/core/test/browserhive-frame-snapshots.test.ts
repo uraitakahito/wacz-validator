@@ -249,7 +249,7 @@ describe("browserhive/frame-snapshots", () => {
       expect(report.issues.filter((i) => i.rule === "warc/recording-complete" && i.severity !== "info")).toEqual([]);
     });
 
-    it("枠の無い頁は、空の frames と 0 の frameCounts で通る", async () => {
+    it("枠の無いページは、空の frames と 0 の frameCounts で通る", async () => {
       const plain = html(DOC, "<p>no frames</p>");
       const options = archive({
         warcResources: [mainResource(plain)],

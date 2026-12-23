@@ -96,7 +96,7 @@ export const profileAtLeast = (conformsTo: unknown, major: number, minor: number
 };
 
 /**
- * capture scripts（取り込みを頼む側が付けて、BrowserHive が頁の中で走らせるスクリプト）の後の時点の名。
+ * capture scripts（取り込みを頼む側が付けて、BrowserHive がページの中で走らせるスクリプト）の後の時点の名。
  * archive が名乗る WACZ Profile の版 (`conformsTo`) で決める: 1.30.0 から `after-capture-scripts`、それより前
  * (名乗りが無いか読めないも) は `after-behaviors`。仕様は版ごとに値を決め、各版は後方互換ではないので、
  * どちらの版でも、もう一方の名は誤り。1.30.0 の WACZ は BrowserHive WARC Profile 1.8.0 と対で出るので、

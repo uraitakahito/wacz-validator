@@ -83,7 +83,7 @@ describe("browserhive/user-agent-recorded", () => {
     expect(issues[0]?.params).toEqual({ url: MAIN, recorded: UA, sent: OTHER });
   });
 
-  it("部品の字だけ違うなら何も言わない（頁のスクリプトが替えられる）", async () => {
+  it("部品の字だけ違うなら何も言わない（ページのスクリプトが替えられる）", async () => {
     expect(await run(archive([request(MAIN, UA), request(PART, OTHER)]))).toEqual([]);
   });
 

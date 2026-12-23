@@ -1,12 +1,12 @@
 /**
- * DOM の写し（BrowserHive WARC Profile 1.1.0 の #snapshot-content）の HTML に、頁の script が残っていないかを読む。
+ * DOM の写し（BrowserHive WARC Profile 1.1.0 の #snapshot-content）の HTML に、ページの script が残っていないかを読む。
  *
  * もう 1 つ、子フレームの写し（WARC Profile 1.5.0）を名指す枠の要素の属性 `data-browserhive-snapshot` を読む。
  *
  * HTML を組み立て直す parser は持たない。写しは producer が HTML の直列化の決まりで書いた物で、見るのは
  * 開始タグ（script の要素の有無と、枠の要素の属性）だけなので、文字列のまま読める。それでも誤らないために 2 つを守る:
  *
- *   - **コメントを先に外す。** 古い頁は IE の条件付きコメント（`<!--[if lt IE 9]><script …><![endif]-->`）を
+ *   - **コメントを先に外す。** 古いページは IE の条件付きコメント（`<!--[if lt IE 9]><script …><![endif]-->`）を
  *     持ち、写しはコメントを残す。中の `<script` は要素ではない
  *   - **タグの名の後ろを見る。** `<script` の後に空白・`/`・`>` が続くときだけタグと読む。`<script-loader>` の
  *     ようなカスタム要素を、script の要素と取り違えない
