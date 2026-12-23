@@ -93,7 +93,7 @@ describe("browserhive/crashed-targets-listed", () => {
     expect(await run(archive("iframe"))).toEqual([bad("missing")]);
   });
 
-  it("一覧が空でないのに complete が true なら error —— 頁の一部が死んだことを archive が打ち消している", async () => {
+  it("一覧が空でないのに complete が true なら error —— ページの一部が死んだことを archive が打ち消している", async () => {
     expect(await run(archive([CRASHED], { complete: true }))).toEqual([bad("complete-true")]);
   });
 

@@ -4,8 +4,8 @@
  * `settings.userAgent` が、主文書の要求で実際に送った字と同じか。BrowserHive WACZ Profile 1.20.0 は、`WARC-Target-URI` が
  * `mainPageURL` である `request` レコードは、どれも `settings.userAgent` を `User-Agent` ヘッダに持つと定める。
  *
- * **見るのは主文書の要求だけ。** 部品の要求まで比べると、頁のスクリプトが自分で別の字を送ったときに誤って落ちる
- * (それは producer の誤りではない)。主文書の要求は頁のスクリプトより先に出るので、頁は手を出せない。
+ * **見るのは主文書の要求だけ。** 部品の要求まで比べると、ページのスクリプトが自分で別の字を送ったときに誤って落ちる
+ * (それは producer の誤りではない)。主文書の要求はページのスクリプトより先に出るので、ページは手を出せない。
  *
  * 主文書の `request` レコードが 1 つも無い archive には何も言わない。方針や上限で記録しなかったことは別の話で、
  * 別の rule が見る。`settings.userAgent` が無い・文字列でないことは `browserhive/settings-shape` が言う。

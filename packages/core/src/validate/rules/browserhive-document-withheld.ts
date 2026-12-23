@@ -27,7 +27,7 @@
  *    ではなく、読んだ文書を名乗る。
  *
  * 加えて、`document.url` が索引にも `no-archive`・`deny` の記録にも写しの `document-uri` にも無ければ
- * warning にする。身元が archive の中を指していない —— 読んだ文書の記録が無い。頁の中で URL だけが替わった
+ * warning にする。身元が archive の中を指していない —— 読んだ文書の記録が無い。ページの中で URL だけが替わった
  * 文書 (pushState) には、その URL の要求も応答も無いので、写しが身元を記録する。伏せた文書には写しが無いので、
  * 伏せる URL へ pushState した文書には warning が残る —— その URL の記録は本当に無い。スクリーンショットの metadata
  * (BrowserHive WARC Profile 1.3.0) も同じ `document-uri` を持つので、写しと同じに数える —— 写しを撮れず絵だけが残った時点の文書の

@@ -18,7 +18,7 @@ import { WARC11_SPEC_BASE } from "../src/validate/warc11-fields.js";
 
 const allLinks = DEFAULT_RULES.flatMap((rule) => rule.docs.map((doc) => ({ rule: rule.name, doc })));
 
-/** 注釈つき WARC 1.1 の頁の見出しの id（2026-11-01 に頁から取った）。 */
+/** 注釈つき WARC 1.1 のページの見出しの id（2026-11-01 にページから取った）。 */
 const WARC11_PAGE_ANCHORS = new Set([
   "scope", "normative-references", "terms-definitions-and-abbreviated-terms", "file-and-record-model",
   "named-fields", "general", "warc-record-id-mandatory", "content-length-mandatory", "warc-date-mandatory",
@@ -90,9 +90,9 @@ describe("rule docs", () => {
     }
   });
 
-  it("WARC 1.1 を指すリンクは注釈つき 1.1 の頁の見出しを指す", () => {
+  it("WARC 1.1 を指すリンクは注釈つき 1.1 のページの見出しを指す", () => {
     // rule の `docs` は docs の抽出器がソースの文字列として読むので、基底を定数から組めず、
-    // 各 rule に文字列で書いてある。基底の揃いと、アンカーが頁に在ることをここで見る。
+    // 各 rule に文字列で書いてある。基底の揃いと、アンカーがページに在ることをここで見る。
     const warcLinks = allLinks.filter(({ doc }) => doc.url.en.includes("warc-specifications"));
     expect(warcLinks.length).toBeGreaterThan(0);
     for (const { rule, doc } of warcLinks) {

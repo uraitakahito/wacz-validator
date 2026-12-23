@@ -21,7 +21,7 @@ import { buildWacz, responseRecordId, type FixtureOptions } from "./fixtures/gen
 const RULE = "browserhive/unintercepted-listed";
 const WARC = "archive/data.warc.gz";
 
-/** 頁が読んだ CSS。本文は届いたが、取り込みはバイト列で読めなかった。 */
+/** ページが読んだ CSS。本文は届いたが、取り込みはバイト列で読めなかった。 */
 const CSS = "https://site.test/app.css";
 
 const bad = (messageKey: string, params: Record<string, string>, entry: string): Issue => ({

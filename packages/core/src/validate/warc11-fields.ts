@@ -22,8 +22,8 @@
  */
 
 /**
- * 出典リンクの基底。注釈つき WARC 1.1（IIPC の warc-specifications の fork を Pages で配った頁。
- * 本文は IIPC の頁と同じ）。rule の `docs` は docs の抽出器がソースの文字列として読むので、各 rule に
+ * 出典リンクの基底。注釈つき WARC 1.1（IIPC の warc-specifications の fork を Pages で配ったページ。
+ * 本文は IIPC のページと同じ）。rule の `docs` は docs の抽出器がソースの文字列として読むので、各 rule に
  * 同じ基底を文字列で書く。基底がこれと揃っていることは `rule-docs.test.ts` が見る。
  */
 export const WARC11_SPEC_BASE =
