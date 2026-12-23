@@ -347,6 +347,63 @@ describe("browserhive/document-withheld", () => {
         error("wrong-reason", { url: DOC, declared: "content-type", expected: "url-policy" }, "datapackage.json"),
       ]);
     });
+
+    describe("ページの中で URL だけが替わった文書（pushState）は、MIME を読む記録が無い（CAPTURE-101）", () => {
+      // 要求した `PAGE` の HTML が文書で、ページが URL を `DOC` に替えた。`DOC` の要求も応答も無く、伏せた文書は
+      // 写しも絵も無いので、身元の warning は残る（その URL の記録は本当に無い）。
+      const PUSHED: Partial<FixtureOptions> = {
+        warcResponses: [{ uri: PAGE, mime: "text/html", body: "<title>Start</title>start text" }],
+      };
+      const HTML: Policies = { contentTypePolicies: [{ prefix: "text/html", action: "no-body" }] };
+      const notInArchive = `warning ${RULE}.not-in-archive`;
+      const summary = (issues: Issue[]): string[] => issues.map((i) => `${i.severity} ${i.messageKey}`);
+
+      it("content-type の方針が在り、URL の方針に当たらなければ、content-type で伏せても誤りとは言わない", async () => {
+        // BrowserHive は Chrome の言う文書の型（pushState で替わらない）で照らす。URL の記録の型で照らす実装はここで赤。
+        expect(summary(await run(withheldAs("content-type", HTML, PUSHED)))).toEqual([notInArchive]);
+      });
+
+      it("対照: content-type の方針が空なら、content-type で伏せたのは誤り（今までどおり）", async () => {
+        expect(await run(withheldAs("content-type", {}, PUSHED))).toEqual([
+          error("should-not-withhold", { url: DOC, declared: "content-type" }, "datapackage.json"),
+          expect.objectContaining({ severity: "warning", messageKey: `${RULE}.not-in-archive` }) as Issue,
+        ]);
+      });
+
+      it("対照: URL の方針に当たれば、理由はその方針で決まる（今までどおり）", async () => {
+        expect(
+          summary(await run(withheldAs("content-type", { ...HTML, ...noBody("*/landed") }, PUSHED))),
+        ).toEqual([`error ${RULE}.wrong-reason`, notInArchive]);
+      });
+
+      it("対照: 何も伏せない URL の方針に当たっても、content-type の方針は照らされない（伏せたのは誤り）", async () => {
+        // 仕様の content-type は「どの URL の方針にも当たらず」。仕様に無い action の項目は、形の rule が別に言う。
+        // URL の方針を見ずに外す実装はここで赤。
+        const policies: Policies = { ...HTML, urlPolicies: [{ pattern: "*/landed", action: "keep" }] };
+        expect(summary(await run(withheldAs("content-type", policies, PUSHED)))).toEqual([
+          `error ${RULE}.should-not-withhold`,
+          notInArchive,
+        ]);
+      });
+
+      it("対照: 理由が content-type でなければ、URL の方針に当たらない伏せは誤り（今までどおり）", async () => {
+        expect(summary(await run(withheldAs("url-policy", HTML, PUSHED)))).toEqual([
+          `error ${RULE}.should-not-withhold`,
+          notInArchive,
+        ]);
+      });
+
+      it("対照: 文書の URL の記録が在れば、その型で照らす（型が当たらなければ、伏せたのは誤り）", async () => {
+        // `DOC` の記録は text/html。記録の在る文書まで照らさない実装はここで赤。
+        expect(
+          await run(withheldAs("content-type", { contentTypePolicies: [{ prefix: "image/", action: "no-body" }] })),
+        ).toEqual([error("should-not-withhold", { url: DOC, declared: "content-type" }, "datapackage.json")]);
+      });
+
+      it("伏せていなくても、伏せるべきだったとは言わない（MIME を言えない。今までどおり）", async () => {
+        expect(summary(await run(written(HTML, PUSHED)))).toEqual([notInArchive]);
+      });
+    });
   });
 
   describe("伏せたなら、ページから作ったものは無い", () => {

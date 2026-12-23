@@ -12,6 +12,10 @@
  *    最初に当たったものが `no-body` なら `"url-policy"`、`no-archive` なら `"no-archive"`、`deny`
  *    なら `"deny"`、どの URL の方針にも当たらず、文書の記録の MIME に content-type の方針が当たれば
  *    `"content-type"`。リダイレクトの中継や、遷移で去った文書にだけ当たった方針は、何も伏せない。
+ *    方針が照らすのは文書の media type で、MIME は文書の URL の記録から読む。ページの中で URL だけが替わった文書
+ *    (pushState) には、その URL の記録が無く MIME を言えないので、どの URL の方針にも当たらず content-type の方針が
+ *    在れば、`"content-type"` と名乗っても誤りとは言わない (URL が替わっても文書も型も替わらない)。伏せるべきだった
+ *    のに伏せていないことも、同じ訳で言えない。
  *
  * ② `withheld` があれば、ページ行に `text` も `title` も無く、`accessibility/axtree.jsonl` も
  *    無いこと。ページ行が `textWithheld` を持つなら、値は `withheld` と等しいこと。
@@ -131,6 +135,16 @@ const expectedFor = (
 };
 
 /**
+ * content-type の方針が文書に当たったかを、archive から言えないか。どの URL の方針にも当たらず、content-type の
+ * 方針が在り、文書の URL の記録が無いとき —— ページの中で URL だけが替わった文書 (pushState) の形。
+ *
+ * 方針が照らすのは文書の media type で、URL が替わっても文書も型も替わらない。MIME を読む記録が無いので、
+ * `"content-type"` で伏せたのも、伏せなかったのも、方針と食い違うとは言えない。
+ */
+const contentTypeUnknown = (url: string, mimes: ReadonlyMap<string, readonly string[]>, policies: Policies): boolean =>
+  !mimes.has(url) && policies.contentTypePolicies.length > 0 && firstUrlPolicy(url, policies) === undefined;
+
+/**
  * BrowserHive WARC の metadata の記録が、文書の URL として記録しているもの。
  *
  * - `recorded`: `actions` のどれかを名乗る記録の `WARC-Target-URI`。BrowserHive は記録しなかった要求 (`no-archive`) と
@@ -240,7 +254,10 @@ export const browserhiveDocumentWithheldRule: ValidationRule = {
           if (declared === undefined && expected !== undefined) {
             issues.push(issue("should-withhold", { url, expected }, DATAPACKAGE));
           } else if (declared !== undefined && expected === undefined) {
-            issues.push(issue("should-not-withhold", { url, declared }, DATAPACKAGE));
+            // MIME を言えない文書の content-type は照らせない。ほかの理由は URL だけで決まるので、今までどおり言う。
+            if (declared !== "content-type" || !contentTypeUnknown(url, mimes, policies)) {
+              issues.push(issue("should-not-withhold", { url, declared }, DATAPACKAGE));
+            }
           } else if (declared !== undefined && expected !== undefined && declared !== expected) {
             issues.push(issue("wrong-reason", { url, declared, expected }, DATAPACKAGE));
           }
