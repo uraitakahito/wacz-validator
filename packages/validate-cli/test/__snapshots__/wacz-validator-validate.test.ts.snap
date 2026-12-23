@@ -752,16 +752,42 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have its source here — that source arrived with the request and is recoverable from nowhere else once the response is discarded. The converse is not required: a line may have no matching entry, because a behavior can be placed in the page and then decline to act, and the code still ran.",
+      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have a line here — its code arrived with the request and is recoverable from nowhere else once the response is discarded. For archives up to WACZ Profile 1.31.0, a line must carry id and source, and the converse is not required (a line may have no matching entry). From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same behaviors in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
       "descriptionKey": "browserhive/behaviors-shape.desc",
       "docs": [
         {
-          "label": "BrowserHive WACZ Profile §behaviors",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.5.0/#behaviors-directory",
+          "label": "BrowserHive WACZ Profile §Request-supplied behaviors",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#behaviors-custom",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
         },
       ],
       "outcome": "excluded",
       "rule": "browserhive/behaviors-shape",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: checks the contents of preload/scripts.jsonl against settings.preload (from WACZ Profile 1.8.0). Preload scripts cannot report anything, so the file being present and settings.preload being non-empty are one claim and must agree. Every entry must have a line here. From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same scripts in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
+      "descriptionKey": "browserhive/preload-shape.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §The preload directory",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#preload-directory",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/preload-shape",
     },
     {
       "conformance": "MUST",
@@ -2136,16 +2162,42 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have its source here — that source arrived with the request and is recoverable from nowhere else once the response is discarded. The converse is not required: a line may have no matching entry, because a behavior can be placed in the page and then decline to act, and the code still ran.",
+      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have a line here — its code arrived with the request and is recoverable from nowhere else once the response is discarded. For archives up to WACZ Profile 1.31.0, a line must carry id and source, and the converse is not required (a line may have no matching entry). From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same behaviors in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
       "descriptionKey": "browserhive/behaviors-shape.desc",
       "docs": [
         {
-          "label": "BrowserHive WACZ Profile §behaviors",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.5.0/#behaviors-directory",
+          "label": "BrowserHive WACZ Profile §Request-supplied behaviors",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#behaviors-custom",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
         },
       ],
       "outcome": "excluded",
       "rule": "browserhive/behaviors-shape",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: checks the contents of preload/scripts.jsonl against settings.preload (from WACZ Profile 1.8.0). Preload scripts cannot report anything, so the file being present and settings.preload being non-empty are one claim and must agree. Every entry must have a line here. From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same scripts in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
+      "descriptionKey": "browserhive/preload-shape.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §The preload directory",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#preload-directory",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/preload-shape",
     },
     {
       "conformance": "MUST",
@@ -3490,16 +3542,42 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have its source here — that source arrived with the request and is recoverable from nowhere else once the response is discarded. The converse is not required: a line may have no matching entry, because a behavior can be placed in the page and then decline to act, and the code still ran.",
+      "description": "browserhive: checks the contents of behaviors/custom.jsonl against settings.behaviors. Every behavior the settings report as coming from the request must have a line here — its code arrived with the request and is recoverable from nowhere else once the response is discarded. For archives up to WACZ Profile 1.31.0, a line must carry id and source, and the converse is not required (a line may have no matching entry). From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same behaviors in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
       "descriptionKey": "browserhive/behaviors-shape.desc",
       "docs": [
         {
-          "label": "BrowserHive WACZ Profile §behaviors",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.5.0/#behaviors-directory",
+          "label": "BrowserHive WACZ Profile §Request-supplied behaviors",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#behaviors-custom",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
         },
       ],
       "outcome": "excluded",
       "rule": "browserhive/behaviors-shape",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: checks the contents of preload/scripts.jsonl against settings.preload (from WACZ Profile 1.8.0). Preload scripts cannot report anything, so the file being present and settings.preload being non-empty are one claim and must agree. Every entry must have a line here. From 1.32.0, a line must carry exactly one of source and digest, the entries and the lines must list the same scripts in the same order, and an entry's archive must match what its line carries. Whether a digest is correct is not checked: the nonce it was computed with is not in the package.",
+      "descriptionKey": "browserhive/preload-shape.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §The preload directory",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#preload-directory",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Sources recorded as a digest",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/preload-shape",
     },
     {
       "conformance": "MUST",

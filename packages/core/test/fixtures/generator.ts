@@ -343,6 +343,11 @@ export interface FixtureOptions {
    */
   behaviorsCustom?: Record<string, unknown>[] | string;
   /**
+   * `preload/scripts.jsonl` の中身。`behaviorsCustom` と同じ受け方で、resources にも載る。undefined なら
+   * エントリごと作らない —— 不在と空の `settings.preload` は、合わせて「1 本も持ち込まれなかった」。
+   */
+  preloadScripts?: Record<string, unknown>[] | string;
+  /**
    * `logs/capture.jsonl` の中身。オブジェクトの配列なら 1 行ずつ JSONL に、文字列ならそのまま書く
    * (JSON として読めない行や、空のファイルを作るため)。resources にも載る。undefined ならエントリごと
    * 作らない —— WACZ Profile 1.19.0 で必須になったが、それより前の archive には無い。
@@ -1258,6 +1263,16 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
           "utf-8",
         );
 
+  const preloadScriptsBytes =
+    options.preloadScripts === undefined
+      ? undefined
+      : Buffer.from(
+          typeof options.preloadScripts === "string"
+            ? options.preloadScripts
+            : options.preloadScripts.map((line) => `${JSON.stringify(line)}\n`).join(""),
+          "utf-8",
+        );
+
   const logsBytes =
     options.logs === undefined
       ? undefined
@@ -1359,6 +1374,16 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
             path: "behaviors/custom.jsonl",
             hash: sha256Hex(behaviorsCustomBytes),
             bytes: behaviorsCustomBytes.byteLength,
+          },
+        ]),
+    ...(preloadScriptsBytes === undefined
+      ? []
+      : [
+          {
+            name: "scripts.jsonl",
+            path: "preload/scripts.jsonl",
+            hash: sha256Hex(preloadScriptsBytes),
+            bytes: preloadScriptsBytes.byteLength,
           },
         ]),
     ...(logsBytes === undefined
@@ -1548,6 +1573,9 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
   }
   if (behaviorsCustomBytes !== undefined) {
     zip.append(behaviorsCustomBytes, { name: "behaviors/custom.jsonl", date: entryDate });
+  }
+  if (preloadScriptsBytes !== undefined) {
+    zip.append(preloadScriptsBytes, { name: "preload/scripts.jsonl", date: entryDate });
   }
   if (logsBytes !== undefined) {
     zip.append(logsBytes, { name: "logs/capture.jsonl", date: entryDate });

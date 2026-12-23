@@ -15,6 +15,7 @@ import { browserhiveAxtreeShapeRule } from "./browserhive-axtree-shape.js";
 import { browserhiveUrlPoliciesRule } from "./browserhive-url-policies.js";
 import { browserhivePolicyNotTruncatedRule } from "./browserhive-policy-not-truncated.js";
 import { browserhiveBehaviorsShapeRule } from "./browserhive-behaviors-shape.js";
+import { browserhivePreloadShapeRule } from "./browserhive-preload-shape.js";
 import { browserhiveDenyEnforcedRule } from "./browserhive-deny-enforced.js";
 import { browserhiveWindowShapeRule } from "./browserhive-window-shape.js";
 import { browserhiveUninterceptedListedRule } from "./browserhive-unintercepted-listed.js";
@@ -138,6 +139,9 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   browserhiveTlsChainRule,
   browserhiveAxtreeShapeRule,
   browserhiveBehaviorsShapeRule,
+  // 遷移の前に走らせた preload のスクリプトの記録 preload/scripts.jsonl と settings.preload が 1 つの主張として
+  // 揃い、行が決まった member を持つか (WACZ Profile 1.8.0。1.32.0 から、行は source か digest のどちらか 1 つ)。
+  browserhivePreloadShapeRule,
   browserhiveDismissalShapeRule,
   browserhiveSettingsShapeRule,
   // 読み込み後の待ちの終わり方。形は MUST、期限に当たったことは warning で見せる。
