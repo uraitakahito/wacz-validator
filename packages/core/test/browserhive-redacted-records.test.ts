@@ -706,6 +706,7 @@ describe("browserhive/redacted-records", () => {
           session: "isolated",
           userAgent: UA,
           behaviors: [],
+          preload: [],
           variables: {},
           secrets: ["api_token"],
           secretArchive: {},
