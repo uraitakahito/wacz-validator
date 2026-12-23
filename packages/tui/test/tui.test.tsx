@@ -2,83 +2,19 @@
 /**
  * TUI rendering テスト。
  *
- * Ink の `App` を `ink-testing-library` で駆動する。daemon クライアント化後の
- * App は解決済みの {@link WireReport}(`message` / `specUrl` / `conformance` が
- * inline)を受け取り、core の i18n を呼ばずそれを描く。よってモックの issue は
- * `message`(必須)/ 必要なら `specUrl` を直接持たせる。
+ * Ink の `App` を `./harness.js` の `mount` / `press` で駆動する(時間では待たない。
+ * 訳は harness の頭)。daemon クライアント化後の App は解決済みの {@link WireReport}
+ * (`message` / `specUrl` / `conformance` が inline)を受け取り、core の i18n を呼ばず
+ * それを描く。よってモックの issue は `message`(必須)/ 必要なら `specUrl` を直接持たせる。
  *
  * 実 terminal は関わらない(in-memory frame)。byte 単位 snapshot は取らず、
  * substring assertion で意味論的 surface を cover する。
  */
 import { Buffer } from "node:buffer";
-import { EventEmitter } from "node:events";
-import { render } from "ink-testing-library";
-import { render as inkRender } from "ink";
-import { describe, expect, it, vi } from "vitest";
-import type { ReactElement } from "react";
+import { describe, expect, it } from "vitest";
 import type { AbsolutePath, ExpectedBy, Field, RecordSummary, WireLine, WireReport } from "@wacz-validator/protocol";
 import { App, type ContentBridge } from "../src/app.js";
-
-/**
- * 端末サイズ(columns × rows)を明示して App を描く小さなハーネス。
- * ink-testing-library の stdout は rows を持たず、Ink の getWindowSize が実端末サイズ
- * (terminal-size)へフォールバックする。「frame ≤ 端末行数」を決定論的に検証するには
- * rows を固定する必要があるので、ink 本体の render に固定サイズの stdout を渡す。
- */
-class FakeOut extends EventEmitter {
-  readonly columns: number;
-  readonly rows: number;
-  last = "";
-  constructor(columns: number, rows: number) {
-    super();
-    this.columns = columns;
-    this.rows = rows;
-  }
-  write = (frame: string): void => {
-    this.last = frame;
-  };
-}
-/** Ink が stdin に対して呼ぶが、テストでは何もしなくてよいメソッド群の共有 no-op。 */
-const noop = (): void => {
-  /* unused stdin stub */
-};
-class FakeIn extends EventEmitter {
-  isTTY = true;
-  data: string | null = null;
-  setEncoding = noop;
-  setRawMode = noop;
-  resume = noop;
-  pause = noop;
-  ref = noop;
-  unref = noop;
-  read = (): string | null => {
-    const d = this.data;
-    this.data = null;
-    return d;
-  };
-  write = (d: string): void => {
-    this.data = d;
-    this.emit("readable");
-    this.emit("data", d);
-  };
-}
-const renderAt = (
-  columns: number,
-  rows: number,
-  el: ReactElement,
-): { stdin: FakeIn; lastFrame: () => string; unmount: () => void } => {
-  const stdout = new FakeOut(columns, rows);
-  const stdin = new FakeIn();
-  const instance = inkRender(el, {
-    stdout: stdout as never,
-    stderr: new FakeOut(columns, rows) as never,
-    stdin: stdin as never,
-    debug: true,
-    exitOnCtrlC: false,
-    patchConsole: false,
-  });
-  return { stdin, lastFrame: (): string => stdout.last, unmount: instance.unmount };
-};
+import { mount, type Screen } from "./harness.js";
 
 const makeReport = (overrides: Partial<WireReport> = {}): WireReport => ({
   validatorVersion: "0.0.0",
@@ -117,11 +53,10 @@ const buildStub = {
 
 describe("tui rendering", () => {
   it("renders all issue rule names and the summary", async () => {
-    const { lastFrame } = render(<App report={makeReport()} build={buildStub} />);
-    // ビューポートは useBoxMetrics で高さを実測してから可視ぶんを描くので、初回 layout
-    // パスが終わるまで 1 tick 待つ(以降のスクロール系テストも同様)。
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame } = await mount(<App report={makeReport()} build={buildStub} />);
+    // ビューポートは useBoxMetrics で高さを実測してから可視ぶんを描く。mount が返った時、
+    // その実測の描き直しまで済んでいる(以降のスクロール系テストも同様)。
+    const frame = lastFrame();
     expect(frame).toContain("wacz-validator");
     expect(frame).toContain("datapackage/profile-required");
     expect(frame).toContain("cdxj/filename-archive-relative");
@@ -130,18 +65,18 @@ describe("tui rendering", () => {
     expect(frame).toContain("↑↓ navigate");
   });
 
-  it("shows 'All rules passed.' when there are no issues", () => {
+  it("shows 'All rules passed.' when there are no issues", async () => {
     const report = makeReport({
       issues: [],
       summary: { passed: 5, failed: 0, warnings: 0, info: 0, durationMs: 8 },
     });
-    const { lastFrame } = render(<App report={report} build={buildStub} />);
-    expect(lastFrame() ?? "").toContain("All rules passed.");
+    const { lastFrame } = await mount(<App report={report} build={buildStub} />);
+    expect(lastFrame()).toContain("All rules passed.");
   });
 
-  it("starts with the cursor on the first issue", () => {
-    const { lastFrame } = render(<App report={makeReport()} build={buildStub} />);
-    const frame = lastFrame() ?? "";
+  it("starts with the cursor on the first issue", async () => {
+    const { lastFrame } = await mount(<App report={makeReport()} build={buildStub} />);
+    const frame = lastFrame();
     const cursorIdx = frame.indexOf("▸");
     const firstRuleIdx = frame.indexOf("datapackage/profile-required");
     expect(cursorIdx).toBeGreaterThanOrEqual(0);
@@ -150,20 +85,18 @@ describe("tui rendering", () => {
   });
 
   it("expands details on enter", async () => {
-    const { lastFrame, stdin } = render(<App report={makeReport()} build={buildStub} />);
-    expect(lastFrame() ?? "").not.toContain("expected:");
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(lastFrame() ?? "").toContain("data-package");
+    const { lastFrame, press } = await mount(<App report={makeReport()} build={buildStub} />);
+    expect(lastFrame()).not.toContain("expected:");
+    await press("\r");
+    expect(lastFrame()).toContain("data-package");
   });
 
   it("moves the cursor with the down arrow", async () => {
-    const { lastFrame, stdin } = render(<App report={makeReport()} build={buildStub} />);
+    const { lastFrame, press } = await mount(<App report={makeReport()} build={buildStub} />);
     // 本物の down-arrow は ESC + CSI(`[B`)。ESC 無しの "[B" は ink の
     // デコードが不安定なので、正しい制御シーケンスで決定的に駆動する。
-    stdin.write("[B");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    await press("[B");
+    const frame = lastFrame();
     const cursorIdx = frame.indexOf("▸");
     const firstRuleIdx = frame.indexOf("datapackage/profile-required");
     const secondRuleIdx = frame.indexOf("cdxj/filename-archive-relative");
@@ -175,18 +108,16 @@ describe("tui rendering", () => {
     const rep = makeReport({
       issues: [{ rule: "x/y", severity: "error", messageKey: "x/y.z", message: "no details here" }],
     });
-    const { lastFrame, stdin } = render(<App report={rep} build={buildStub} />);
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(lastFrame() ?? "").toContain("これ以上の詳細はありません");
+    const { lastFrame, press } = await mount(<App report={rep} build={buildStub} />);
+    await press("\r");
+    expect(lastFrame()).toContain("これ以上の詳細はありません");
   });
 
   it("enter で開閉マーカーが ▸ から ▾ に変わる", async () => {
-    const { lastFrame, stdin } = render(<App report={makeReport()} build={buildStub} />);
-    expect(lastFrame() ?? "").toContain("▸");
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(lastFrame() ?? "").toContain("▾");
+    const { lastFrame, press } = await mount(<App report={makeReport()} build={buildStub} />);
+    expect(lastFrame()).toContain("▸");
+    await press("\r");
+    expect(lastFrame()).toContain("▾");
   });
 
   it("展開すると docs のラベルと URL を表示する", async () => {
@@ -201,19 +132,18 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={rep} build={buildStub} />);
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={rep} build={buildStub} />);
+    await press("\r");
+    const frame = lastFrame();
     expect(frame).toContain("WACZ §archive");
     expect(frame).toContain("specs.webrecorder.net/wacz/1.1.1/#archive");
   });
 
-  it("renders the stats footer when report.stats is present", () => {
+  it("renders the stats footer when report.stats is present", async () => {
     const report = makeReport({
       stats: { warcRecordCount: 42, warcArchiveBytes: 5 * 1024 * 1024, hosts: ["a", "b", "c"] },
     });
-    const frame = render(<App report={report} build={buildStub} />).lastFrame() ?? "";
+    const frame = (await mount(<App report={report} build={buildStub} />)).lastFrame();
     expect(frame).toContain("42 records");
     expect(frame).toContain("5.0 MB");
     expect(frame).toContain("3 hosts");
@@ -232,10 +162,9 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\r");
+    const frame = lastFrame();
     expect(frame).toContain("expected:");
     expect(frame).toContain("actual:");
     expect(frame).toContain("sha256:GOOD");
@@ -258,10 +187,9 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(lastFrame() ?? "").toContain("Nearby WARC members:");
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\r");
+    expect(lastFrame()).toContain("Nearby WARC members:");
   });
 
   it("hex view renders when details carry hexPreview", async () => {
@@ -283,15 +211,14 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\r");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\r");
+    const frame = lastFrame();
     expect(frame).toContain("Payload preview (hex):");
     expect(frame).toContain("4e a7 5b 0c");
   });
 
-  it("shows a spec URL line when an issue carries a resolved specUrl", () => {
+  it("shows a spec URL line when an issue carries a resolved specUrl", async () => {
     const report = makeReport({
       issues: [
         {
@@ -305,11 +232,11 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const frame = render(<App report={report} build={buildStub} />).lastFrame() ?? "";
+    const frame = (await mount(<App report={report} build={buildStub} />)).lastFrame();
     expect(frame).toContain("spec https://specs.webrecorder.net/wacz/1.1.1/#archive");
   });
 
-  it("omits the spec line when an issue has no resolved specUrl", () => {
+  it("omits the spec line when an issue has no resolved specUrl", async () => {
     const report = makeReport({
       issues: [
         {
@@ -321,7 +248,7 @@ describe("tui rendering", () => {
         },
       ],
     });
-    const frame = render(<App report={report} build={buildStub} />).lastFrame() ?? "";
+    const frame = (await mount(<App report={report} build={buildStub} />)).lastFrame();
     expect(frame).not.toContain("spec https://");
   });
 });
@@ -355,23 +282,15 @@ describe("tui — layout view", () => {
       ],
     });
 
-  it("starts on the Issues view (no file tree)", () => {
-    const frame = render(<App report={withEntries()} build={buildStub} />).lastFrame() ?? "";
+  it("starts on the Issues view (no file tree)", async () => {
+    const frame = (await mount(<App report={withEntries()} build={buildStub} />)).lastFrame();
     expect(frame).not.toContain("data.warc.gz");
   });
 
   it("Tab switches to the Layout view: §5.1 tree with compact status icons", async () => {
-    const { lastFrame, stdin } = render(<App report={withEntries()} build={buildStub} />);
-    stdin.write("\t"); // Tab
-    // 決め打ちの 60ms では、負荷の高い CI（pack-smoke）で描き終わる前に読むことがあった
-    // （2026-11-05 と 11-16 の main で赤）。木の葉が描かれるまで待ってから読む
-    await vi.waitFor(
-      () => {
-        expect(lastFrame() ?? "").toContain("data.warc.gz");
-      },
-      { timeout: 5000 },
-    );
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={withEntries()} build={buildStub} />);
+    await press("\t"); // Tab
+    const frame = lastFrame();
     expect(frame).toContain("data.warc.gz"); // tree leaf
     expect(frame).toContain("└──"); // §5.1 connector
     expect(frame).toContain("✗"); // compact status icon (error issue / missing)
@@ -401,10 +320,9 @@ describe("tui — layout view", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\t"); // Tab → Layout、focus 0 = datapackage.json(root file）
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\t"); // Tab → Layout、focus 0 = datapackage.json(root file）
+    const frame = lastFrame();
     expect(frame).toContain("present"); // status
     expect(frame).toContain("DEFLATE"); // codecName(8)
     expect(frame).toContain("required by §5.2"); // expectedLabel(["wacz-spec"])
@@ -432,16 +350,15 @@ describe("tui — layout view", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\t");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\t");
+    const frame = lastFrame();
     expect(frame).toContain("MISSING"); // pane の status
     expect(frame).toContain("wacz/required-files"); // pane の issue rule
   });
 
   it("長いファイル名でも端末幅(100)を超えない(左ツリーが折り返さない)", async () => {
-    // ink-testing-library は columns=100 固定。100 桁超のファイル名を入れ、左ツリーが
+    // mount の既定は columns=100。100 桁超のファイル名を入れ、左ツリーが
     // maxWidth で頭打ちされて端末幅を超えない(=折り返して崩れない)ことを確かめる。
     const longName = `archive/rec-${"0".repeat(90)}.warc.gz`;
     const report = makeReport({
@@ -456,10 +373,9 @@ describe("tui — layout view", () => {
         },
       ],
     });
-    const { lastFrame, stdin } = render(<App report={report} build={buildStub} />);
-    stdin.write("\t"); // → Layout
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    const max = Math.max(...(lastFrame() ?? "").split("\n").map((l) => l.length));
+    const { lastFrame, press } = await mount(<App report={report} build={buildStub} />);
+    await press("\t"); // → Layout
+    const max = Math.max(...lastFrame().split("\n").map((l) => l.length));
     expect(max).toBeLessThanOrEqual(100);
   });
 });
@@ -545,18 +461,14 @@ describe("tui — content view (行の窓)", () => {
     "WARC-Target-URI: https://en.wikipedia.org/wiki/World_Wide_Web",
   ];
 
-  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60));
-
   it("Layout で enter: 全幅 content view に開く(ツリーは消える)", async () => {
     const { bridge } = bridgeOf(warcLines);
-    const { lastFrame, stdin } = render(
+    const { lastFrame, press } = await mount(
       <App report={reportWithFile()} bridge={bridge} build={buildStub} />,
     );
-    stdin.write("\t"); // → Layout
-    await tick();
-    stdin.write("\r"); // enter → 全幅 content view(取得 + 遷移)
-    await tick();
-    const frame = lastFrame() ?? "";
+    await press("\t"); // → Layout
+    await press("\r"); // enter → 全幅 content view(取得 + 遷移)
+    const frame = lastFrame();
     expect(frame).toContain("content (gzip 展開)"); // content ビューのヘッダ
     expect(frame).toContain("WARC/1.0"); // 内容(スクロール窓内)
     expect(frame).not.toContain("index.cdxj"); // ツリーは別ビューなので描かれない
@@ -564,30 +476,24 @@ describe("tui — content view (行の窓)", () => {
 
   it("content view で esc: Layout に戻る", async () => {
     const { bridge } = bridgeOf(warcLines);
-    const { lastFrame, stdin } = render(
+    const { lastFrame, press } = await mount(
       <App report={reportWithFile()} bridge={bridge} build={buildStub} />,
     );
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r"); // → content view
-    await tick();
-    stdin.write("\u001B"); // esc → Layout
-    await tick();
-    expect(lastFrame() ?? "").toContain("index.cdxj"); // ツリーが戻る
+    await press("\t");
+    await press("\r"); // → content view
+    await press("\u001B"); // esc → Layout
+    expect(lastFrame()).toContain("index.cdxj"); // ツリーが戻る
   });
 
   it("content をスクロールできる(G で末尾へ・先頭行が窓から外れる)", async () => {
     const many = Array.from({ length: 100 }, (_, i) => `row-${String(i).padStart(3, "0")}`);
     const { bridge } = bridgeOf(many);
-    const { lastFrame, stdin } = render(<App report={reportWithFile()} bridge={bridge} build={buildStub} />);
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r"); // → content view(先頭行が窓内)
-    await tick();
-    expect(lastFrame() ?? "").toContain("row-000");
-    stdin.write("G"); // 末尾へジャンプ
-    await tick();
-    const frame = lastFrame() ?? "";
+    const { lastFrame, press } = await mount(<App report={reportWithFile()} bridge={bridge} build={buildStub} />);
+    await press("\t");
+    await press("\r"); // → content view(先頭行が窓内)
+    expect(lastFrame()).toContain("row-000");
+    await press("G"); // 末尾へジャンプ
+    const frame = lastFrame();
     expect(frame).toContain("row-099"); // 末尾行が見える
     expect(frame).not.toContain("row-000"); // 先頭行は窓から外れた
   });
@@ -596,42 +502,33 @@ describe("tui — content view (行の窓)", () => {
     // 25 行を 10 行ずつ。開いた直後は 10 行 (+ は続きがある印)、G で末尾に着くと次の窓。
     const lines = Array.from({ length: 25 }, (_, i) => `line-${String(i).padStart(2, "0")}`);
     const { bridge, asked } = bridgeOf(lines, 10);
-    const { lastFrame, stdin } = render(<App report={reportWithFile()} bridge={bridge} build={buildStub} />);
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r");
-    await tick();
-    expect(lastFrame() ?? "").toContain("line 1/10+");
+    const { lastFrame, press } = await mount(<App report={reportWithFile()} bridge={bridge} build={buildStub} />);
+    await press("\t");
+    await press("\r");
+    expect(lastFrame()).toContain("line 1/10+");
     expect(asked).toEqual(["lines:0"]);
-    stdin.write("G"); // 末尾へ → 続きを頼む
-    await tick();
+    await press("G"); // 末尾へ → 続きを頼む
     expect(asked).toEqual(["lines:0", "lines:10"]);
-    expect(lastFrame() ?? "").toContain("/20+");
-    stdin.write("G");
-    await tick();
+    expect(lastFrame()).toContain("/20+");
+    await press("G");
     expect(asked).toEqual(["lines:0", "lines:10", "lines:20"]);
-    expect(lastFrame() ?? "").toContain("/25 "); // 末尾まで届いたので + が消える
+    expect(lastFrame()).toContain("/25 "); // 末尾まで届いたので + が消える
   });
 
   // どの端末高でも、Layout でも content(100 行ロード)でも、App のフレーム行数が
-  // 端末行数を超えないこと(=Ink の縦はみ出し崩れが起きない)を、rows を固定して検証。
-  // ※ ink-testing-library は rows を持たず実端末サイズへフォールバックするので renderAt を使う。
+  // 端末行数を超えないこと(=Ink の縦はみ出し崩れが起きない)を、rows を変えて検証。
   for (const rows of [20, 30, 50]) {
     it(`端末 ${String(rows)} 行: App はその行数を超えない`, async () => {
       const many = Array.from({ length: 100 }, (_, i) => `line-${String(i)}`);
       const { bridge } = bridgeOf(many);
-      const { lastFrame, stdin, unmount } = renderAt(
-        120,
-        rows,
+      const { lastFrame, press } = await mount(
         <App report={reportWithFile()} bridge={bridge} build={buildStub} />,
+        { columns: 120, rows },
       );
-      stdin.write("\t"); // → Layout
-      await tick();
+      await press("\t"); // → Layout
       const layoutH = lastFrame().split("\n").length;
-      stdin.write("\r"); // → content view(100 行ロード)
-      await tick();
+      await press("\r"); // → content view(100 行ロード)
       const contentH = lastFrame().split("\n").length;
-      unmount();
       expect(layoutH).toBeLessThanOrEqual(rows);
       expect(contentH).toBeLessThanOrEqual(rows);
     });
@@ -641,41 +538,33 @@ describe("tui — content view (行の窓)", () => {
   //
   // `index.cdx.gz` の行は中央値 563 文字あり、80 桁の端末では切られて読めない。
   // 端末幅を **明示的に狭く固定** して、切られていた値が詳細ビューで見えることを
-  // 見る。ink-testing-library の既定幅では実端末に引きずられ、たまたま全部
-  // 収まってしまって検出力が消えるので renderAt を使う。
+  // 見る。既定の幅 (100) では、たまたま全部収まってしまって検出力が消える。
   //
   // fields は daemon が割って返す (fieldsOf が代わり)。tui は割り方を持たない。
 
-  const openCdxjLine = async (): Promise<{
-    lastFrame: () => string;
-    stdin: FakeIn;
-    unmount: () => void;
-    asked: string[];
-  }> => {
+  const openCdxjLine = async (): Promise<Screen & { asked: string[] }> => {
     const { bridge, asked } = bridgeOf([REAL_CDXJ, "second line", "third line"]);
-    const h = renderAt(80, 40, <App report={reportWithFile()} bridge={bridge} build={buildStub} />);
-    h.stdin.write("\t"); // → Layout
-    await tick();
-    h.stdin.write("\r"); // → content
-    await tick();
+    const h = await mount(
+      <App report={reportWithFile()} bridge={bridge} build={buildStub} />,
+      { columns: 80, rows: 40 },
+    );
+    await h.press("\t"); // → Layout
+    await h.press("\r"); // → content
     return { ...h, asked };
   };
 
   it("content では長い行が端末幅で切られている(前提の確認)", async () => {
-    const { lastFrame, unmount } = await openCdxjLine();
+    const { lastFrame } = await openCdxjLine();
     const frame = lastFrame();
-    unmount();
     // 行頭は見えるが、末尾側の値は 80 桁に入らない。
     expect(frame).toContain("org,wikimedia,upload)");
     expect(frame).not.toContain("rec-20220831121514140372");
   });
 
   it("content で enter: daemon が割った 1 行がラベル付きで開き、切れていた値が見える", async () => {
-    const { lastFrame, stdin, unmount, asked } = await openCdxjLine();
-    stdin.write("\r"); // → line ビュー
-    await tick();
+    const { lastFrame, press, asked } = await openCdxjLine();
+    await press("\r"); // → line ビュー
     const frame = lastFrame();
-    unmount();
 
     // ── ① 1 行を daemon に頼んでいる (content の窓を使い回さない —— 窓の行は切れうる)。
     expect(asked).toContain("line:0");
@@ -704,41 +593,31 @@ describe("tui — content view (行の窓)", () => {
   });
 
   it("line ビューで esc: content に戻り、カーソル位置が保たれる", async () => {
-    const { lastFrame, stdin, unmount } = await openCdxjLine();
-    stdin.write("\u001B[B"); // ↓ → 2 行目へ
-    await tick();
-    stdin.write("\r"); // → line
-    await tick();
+    const { lastFrame, press } = await openCdxjLine();
+    await press("\u001B[B"); // ↓ → 2 行目へ
+    await press("\r"); // → line
     expect(lastFrame()).toContain("line 2 / 3");
-    stdin.write("\u001B"); // esc → content
-    await tick();
+    await press("\u001B"); // esc → content
     const frame = lastFrame();
-    unmount();
     expect(frame).toContain("second line");
     expect(frame).toContain("line 2/3"); // カーソルは 2 行目のまま
   });
 
   it("line ビューのまま ↑↓ で前後の行に移れる(その行も daemon に頼む)", async () => {
-    const { lastFrame, stdin, unmount, asked } = await openCdxjLine();
-    stdin.write("\r"); // → line (1 行目)
-    await tick();
-    stdin.write("j"); // 次の行へ(開いたまま)
-    await tick();
+    const { lastFrame, press, asked } = await openCdxjLine();
+    await press("\r"); // → line (1 行目)
+    await press("j"); // 次の行へ(開いたまま)
     const frame = lastFrame();
-    unmount();
     expect(frame).toContain("line 2 / 3");
     expect(frame).toContain("second line");
     expect(asked.filter((a) => a.startsWith("line:"))).toEqual(["line:0", "line:1"]);
   });
 
   it("割られていない行は、そのまま 1 つの field で見せる", async () => {
-    const { lastFrame, stdin, unmount } = await openCdxjLine();
-    stdin.write("G"); // 末尾行(third line)へ
-    await tick();
-    stdin.write("\r");
-    await tick();
+    const { lastFrame, press } = await openCdxjLine();
+    await press("G"); // 末尾行(third line)へ
+    await press("\r");
     const frame = lastFrame();
-    unmount();
     expect(frame).toContain("third line");
     expect(frame).not.toContain("filename");
   });
@@ -758,17 +637,13 @@ describe("tui — content view (行の窓)", () => {
       records: () => Promise.reject(new Error("unused")),
       record: () => Promise.reject(new Error("unused")),
     };
-    const { lastFrame, stdin, unmount } = renderAt(
-      100,
-      20,
+    const { lastFrame, press } = await mount(
       <App report={reportWithFile()} bridge={bridge} build={buildStub} />,
+      { columns: 100, rows: 20 },
     );
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r");
-    await tick();
+    await press("\t");
+    await press("\r");
     const frame = lastFrame();
-    unmount();
     expect(frame).toContain("head of a long line …");
     expect(frame).toContain("(binary · 9.7 KB)");
   });
@@ -832,20 +707,14 @@ describe("tui — records view (WARC はレコードの一覧で開く)", () => 
       ),
   };
 
-  const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60));
-
   it("enter で一覧: 種別・状態・content-type・URI と、索引の印", async () => {
-    const { lastFrame, stdin, unmount } = renderAt(
-      120,
-      30,
+    const { lastFrame, press } = await mount(
       <App report={reportWithWarc()} bridge={bridge} build={buildStub} />,
+      { columns: 120, rows: 30 },
     );
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r"); // → records
-    await tick();
+    await press("\t");
+    await press("\r"); // → records
     const frame = lastFrame();
-    unmount();
     expect(frame).toContain("records 1/3");
     expect(frame).toContain("▪ response 200 image/jpeg");
     expect(frame).toContain("▫ metadata");
@@ -854,31 +723,22 @@ describe("tui — records view (WARC はレコードの一覧で開く)", () => 
   });
 
   it("レコードを選んで enter: 見出しと本文。画像は大きさだけ", async () => {
-    const { lastFrame, stdin, unmount } = renderAt(
-      120,
-      30,
+    const { lastFrame, press } = await mount(
       <App report={reportWithWarc()} bridge={bridge} build={buildStub} />,
+      { columns: 120, rows: 30 },
     );
-    stdin.write("\t");
-    await tick();
-    stdin.write("\r"); // → records
-    await tick();
-    stdin.write("j"); // 2 件目 (応答)
-    await tick();
-    stdin.write("\r"); // → record
-    await tick();
+    await press("\t");
+    await press("\r"); // → records
+    await press("j"); // 2 件目 (応答)
+    await press("\r"); // → record
     const opened = lastFrame();
     expect(opened).toContain("WARC-Type: response");
     expect(opened).toContain("HTTP/1.1 200 OK");
     expect(opened).toContain("(image image/jpeg · 9.7 KB — 端末では出せない)");
-    stdin.write("\u001B"); // esc → 一覧へ
-    await tick();
-    stdin.write("j"); // 3 件目 (撮らなかった記録)
-    await tick();
-    stdin.write("\r");
-    await tick();
+    await press("\u001B"); // esc → 一覧へ
+    await press("j"); // 3 件目 (撮らなかった記録)
+    await press("\r");
     const meta = lastFrame();
-    unmount();
     expect(meta).toContain("action: no-archive");
   });
 });
@@ -895,11 +755,12 @@ describe("tui — layout view: 右枠の幅はコンテンツに依存しない"
     });
 
   const widthAfterTab = async (report: WireReport): Promise<number> => {
-    const { stdin, lastFrame, unmount } = renderAt(120, 24, <App report={report} build={buildStub} />);
-    stdin.write("\t"); // → Layout
-    await new Promise((resolve) => setTimeout(resolve, 60)); // 実測 layout パス待ち
+    const { press, lastFrame } = await mount(
+      <App report={report} build={buildStub} />,
+      { columns: 120, rows: 24 },
+    );
+    await press("\t"); // → Layout
     const w = boxWidth(lastFrame());
-    unmount();
     return w;
   };
 

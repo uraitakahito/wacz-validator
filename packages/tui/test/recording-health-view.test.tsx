@@ -6,9 +6,9 @@
  * 描く専用ビューが出ることを検証する。`warc/recording-complete`(案1)が載せる
  * details 形を入力にする。
  */
-import { render } from "ink-testing-library";
 import { describe, expect, it } from "vitest";
 import { ExpandedDetails } from "../src/app.js";
+import { mount } from "./harness.js";
 
 describe("Recording health panel", () => {
   const recording = {
@@ -19,26 +19,26 @@ describe("Recording health panel", () => {
     samples: [{ url: "https://amazon-adsystem.com/x", reason: "failed" }],
   };
 
-  it("renders the header, incomplete count, and percent from details.recording", () => {
-    const { lastFrame } = render(<ExpandedDetails details={{ recording }} />);
-    const frame = lastFrame() ?? "";
+  it("renders the header, incomplete count, and percent from details.recording", async () => {
+    const { lastFrame } = await mount(<ExpandedDetails details={{ recording }} />);
+    const frame = lastFrame();
     expect(frame).toContain("Recording health");
     expect(frame).toContain("49");
     expect(frame).toContain("16%");
   });
 
-  it("does not dump recording as raw JSON (it is consumed by the panel)", () => {
-    const { lastFrame } = render(<ExpandedDetails details={{ recording }} />);
+  it("does not dump recording as raw JSON (it is consumed by the panel)", async () => {
+    const { lastFrame } = await mount(<ExpandedDetails details={{ recording }} />);
     // 専用ビューが消費するので、生 JSON の "responses": 259 は出ない。
-    expect(lastFrame() ?? "").not.toContain('"responses": 259');
+    expect(lastFrame()).not.toContain('"responses": 259');
   });
 
-  it("renders the resourceType breakdown (by type) from byResourceType", () => {
-    const { lastFrame } = render(
+  it("renders the resourceType breakdown (by type) from byResourceType", async () => {
+    const { lastFrame } = await mount(
       <ExpandedDetails
         details={{ recording: { ...recording, byResourceType: { Document: 23, Fetch: 9 } } }}
       />,
     );
-    expect(lastFrame() ?? "").toContain("Document 23");
+    expect(lastFrame()).toContain("Document 23");
   });
 });
