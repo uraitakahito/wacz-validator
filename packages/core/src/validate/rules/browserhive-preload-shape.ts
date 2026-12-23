@@ -99,7 +99,7 @@ export const browserhivePreloadShapeRule: ValidationRule = {
     }
 
     // ファイルが在るのに、member が空。片方だけでは適合しない (member が無い時は、上でもう言っている)。
-    if (entries !== undefined && entries.length === 0) {
+    if (entries?.length === 0) {
       issue("entry-without-member", {});
     }
 
