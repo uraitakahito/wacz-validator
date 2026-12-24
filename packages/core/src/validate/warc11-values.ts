@@ -9,7 +9,8 @@
  *     文法に反する。読む側は外して読む（注釈）
  *   - Target-URI・Refers-To-Target-URI・Profile の字は RFC 3986 の集まり（unreserved・reserved・`%` と 16 進 2 字）の中
  *     （§5.14 の shall）。ブラウザは WHATWG URL の決まりで query の `|`・`{`・`}` をそのまま残すので、
- *     ブラウザで取った WACZ に当たりうる（等級は rule の側。CAPTURE-10・CAPTURE-589）
+ *     ブラウザで取った WACZ に当たりうる（等級は rule の側。CAPTURE-10・CAPTURE-589）。字の集まりだけを見て、`[`・`]` が
+ *     host の IPv6 の所に在るかなど、部分ごとの文法は見ない
  *   - WARC-Date は W3CDTF の UTC。小数は 1〜9 桁（§5.4）
  *   - digest は `algorithm ":" digest-value`。値に `=` と `/` を許す（errata #48）。label は小文字が
  *     推奨で、互換の label（`sha-1` など）は書かない（recommendation #80）。Base16 は小文字・Base32 は大文字で

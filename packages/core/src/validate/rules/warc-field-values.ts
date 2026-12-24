@@ -20,8 +20,10 @@
  * Severity: 値の形が崩れていても wabac.js の再生はたいてい壊れないので、spec では `warning`。
  * BrowserHive は WARC 1.1 を名乗るので browserhive では `error`（推奨は `warning`）。
  * lenient では `info`。例外が 2 つ（CAPTURE-10 の計画で決めた）:
- *   - `uri-not-rfc3986` は shall だが browserhive でも `warning`。ブラウザは WHATWG URL の決まりで query の `|`・`{`・`}` を
- *     そのまま書き、BrowserHive も CDP の URL をそのまま書く見込み（CAPTURE-589 で確かめる）。直ったら `error` に上げる
+ *   - `uri-not-rfc3986` は shall だが browserhive では `info`。ブラウザは WHATWG URL の決まりで query の `|`・`{`・`}`・`^`・
+ *     `` ` ``・`[`・`]`・`\`・半端な `%` などをそのまま書く。BrowserHive は CDP の URL をそのまま WARC-Target-URI に書き、
+ *     `%XX` に直さないと決めた（CAPTURE-589。直すと、再生で読み手が求める URL と記録の URL が食い違い、違う絵が出る
+ *     ことがある）。だから BrowserHive の WACZ には、ずっと出うる
  *   - `digest-compat-label`・`digest-encoding` は browserhive でも `info`。BrowserHive の digest の書き方は
  *     `browserhive/digest-form` が言う（WARC Profile 1.9.0 から error）。warning にすると、同じ事を 2 本で言い、1.8.0 までの
  *     本（sha256 を padding なしの Base32 で書いた）には、その版の決まりに無い warning が出る
@@ -66,8 +68,8 @@ export const warcFieldValuesRule: ValidationRule = {
         "warc/field-values.media-type-form": "error",
         "warc/field-values.digest-label-uppercase": "warning",
         "warc/field-values.ip-not-canonical": "warning",
-        // shall だが、ブラウザの書く URL（WHATWG）に当たるので error にしない（CAPTURE-10・CAPTURE-589）。
-        "warc/field-values.uri-not-rfc3986": "warning",
+        // shall だが、BrowserHive はブラウザの URL をそのまま書くと決めた（CAPTURE-589）ので info（CAPTURE-10）。
+        "warc/field-values.uri-not-rfc3986": "info",
       },
       lenient: {
         "warc/field-values.empty": "info",

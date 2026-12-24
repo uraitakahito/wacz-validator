@@ -89,11 +89,11 @@ describe("warc/field-values の等級の例外（CAPTURE-10）", () => {
   const all = async (options: FixtureOptions): Promise<string[]> =>
     Promise.all((["spec", "browserhive", "lenient"] as const).map(async (profile) => (await found(options, profile)).join("; ")));
 
-  it("RFC 3986 の外の字の Target-URI は shall だが browserhive でも warning（ブラウザの URL に当たるため）", async () => {
+  it("RFC 3986 の外の字の Target-URI は shall だが browserhive では info（BrowserHive はブラウザの URL のまま書く。CAPTURE-589）", async () => {
     const options = onResponse({ "WARC-Target-URI": "https://fonts.googleapis.com/css?family=Roboto|Open+Sans" });
     expect(await all(options)).toEqual([
       "warning uri-not-rfc3986 WARC-Target-URI",
-      "warning uri-not-rfc3986 WARC-Target-URI",
+      "info uri-not-rfc3986 WARC-Target-URI",
       "info uri-not-rfc3986 WARC-Target-URI",
     ]);
   });
