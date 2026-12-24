@@ -4,7 +4,8 @@
  * 7 本の rule は同じ記録を見る。engine は rule を並べて走らせ（`Promise.all`）、
  * `WaczReader.readEntry` は呼ぶたびに entry を展開し直す（HTTP なら取り直す）ので、rule ごとに
  * 読むと同じ本を 7 回展開することになる。ここで reader ごとに 1 度だけ読み、記録の見出しと
- * 構造の診断だけを覚える。block の中身は持たない（どの rule も長さしか使わない）。warcinfo だけは、
+ * 構造の診断だけを覚える。block の中身は持たない（どの rule も長さしか使わない）。`WARC-Block-Digest` は
+ * 読んだ時に block と照らし、結果だけを持つ（`warc/block-digest` が読む）。warcinfo だけは、
  * 本文を欄に読んだ結果（文字列）を持つ（報告の `warcinfo` の欄のため。`describe/warcinfo.ts`）。
  * 本文の Buffer は展開した本全体を指すので、持つと本を丸ごと抱えることになる。
  *
@@ -16,6 +17,7 @@
 import type { WaczReader } from "../wacz/reader.js";
 import type { WarcHeader } from "../wacz/warc-header.js";
 import { iterateWarcMembers } from "../wacz/warc-iter.js";
+import { checkLabelledDigest, type DigestVerdict } from "../wacz/digest.js";
 import { parseWarcFieldsBody, type NamedFields } from "../wacz/named-fields.js";
 import { inspectWarcRecords, type InspectedWarcRecord, type WarcStructureProblem } from "../wacz/warc-records.js";
 
@@ -40,6 +42,11 @@ export interface ScannedRecord {
    * 本文が {@link WARCINFO_FIELDS_MAX} 以下の warcinfo だけが持つ。
    */
   warcinfoFields?: NamedFields;
+  /**
+   * `WARC-Block-Digest`（繰り返されていれば最後の値）を block と照らした結果。構造が健全で、欄の在る
+   * 記録だけが持つ。block の bytes は持たない。
+   */
+  blockDigest?: { declared: string; verdict: DigestVerdict };
 }
 
 export interface ScannedFile {
@@ -67,12 +74,20 @@ const warcinfoFieldsOf = (one: InspectedWarcRecord): NamedFields | undefined => 
   return parseWarcFieldsBody(one.record.body);
 };
 
+const blockDigestOf = (one: InspectedWarcRecord): ScannedRecord["blockDigest"] => {
+  if (!one.sound || one.record === null) return undefined;
+  const declared = lastHeader(one, "warc-block-digest");
+  if (declared === undefined) return undefined;
+  return { declared, verdict: checkLabelledDigest(declared, one.record.body) };
+};
+
 /** 1 冊の本を記録に区切って検める。試験から直接呼ぶために export する。 */
 export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
   const records: ScannedRecord[] = [];
   const add = (raw: Buffer, base: number | undefined): void => {
     for (const one of inspectWarcRecords(raw)) {
       const warcinfoFields = warcinfoFieldsOf(one);
+      const blockDigest = blockDigestOf(one);
       records.push({
         entry,
         index: records.length + 1,
@@ -83,6 +98,7 @@ export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
         problems: one.problems,
         sound: one.sound,
         ...(warcinfoFields !== undefined && { warcinfoFields }),
+        ...(blockDigest !== undefined && { blockDigest }),
       });
     }
   };
