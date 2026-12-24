@@ -424,6 +424,15 @@ export interface FixtureOptions {
    */
   signedData?: Record<string, unknown>;
   /**
+   * `datapackage.json` をこのバイト列のまま入れる (wacz-auth/signature)。
+   *
+   * 署名の fixture は、決まったバイト列の hash に wacz-signer が署名した物。
+   * 生成の度に組む `datapackage.json` は、generator が変わればバイト列も変わり、
+   * 正しい署名が黙って「別のアーカイブの署名」になる。digest の `hash` も
+   * このバイト列から計る。resources は中身と合わないので、ほかの rule は落ちうる。
+   */
+  datapackageBytes?: Buffer;
+  /**
    * G4 (wacz/reserved-dirs-clean): 予約ディレクトリ `archive/` に
    * 異物ファイル(`archive/notes.txt`)を追加する。
    */
@@ -1525,7 +1534,8 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
     capture["robotsOverride"] = options.robotsOverride;
     datapackage["browserhive:capture"] = capture;
   }
-  const datapackageBytes = Buffer.from(`${JSON.stringify(datapackage, null, 2)}\n`, "utf-8");
+  const datapackageBytes =
+    options.datapackageBytes ?? Buffer.from(`${JSON.stringify(datapackage, null, 2)}\n`, "utf-8");
 
   // `archiver` を Buffer-collecting な Writable に pipe してメモリ上
   // で ZIP を組み立てる。tmp ファイルに書いてから読む方式ではなく
