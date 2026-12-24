@@ -23,7 +23,8 @@
  *   - `uri-not-rfc3986` は shall だが browserhive では `info`。ブラウザは WHATWG URL の決まりで query の `|`・`{`・`}`・`^`・
  *     `` ` ``・`[`・`]`・`\`・半端な `%` などをそのまま書く。BrowserHive は CDP の URL をそのまま WARC-Target-URI に書き、
  *     `%XX` に直さないと決めた（CAPTURE-589。直すと、再生で読み手が求める URL と記録の URL が食い違い、違う絵が出る
- *     ことがある）。だから BrowserHive の WACZ には、ずっと出うる
+ *     ことがある）。だから BrowserHive の WACZ には、ずっと出うる。BrowserHive WARC Profile 1.10.0 の
+ *     https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/#target-uri-characters が、この例外を書く
  *   - `digest-compat-label`・`digest-encoding` は browserhive でも `info`。BrowserHive の digest の書き方は
  *     `browserhive/digest-form` が言う（WARC Profile 1.9.0 から error）。warning にすると、同じ事を 2 本で言い、1.8.0 までの
  *     本（sha256 を padding なしの Base32 で書いた）には、その版の決まりに無い warning が出る
