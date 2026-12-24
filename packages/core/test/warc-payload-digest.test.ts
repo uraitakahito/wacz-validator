@@ -180,6 +180,14 @@ describe("warc/payload-digest が照らす本と member（CAPTURE-10 の残り 1
     expect(await said(two(GOOD))).toEqual([]);
   });
 
+  it("同じ本の不一致は 4 件に丸め、出す 4 件はみな payload の hex を持つ（捨てる分の hex は走査が持たない）", async () => {
+    const members = Array.from({ length: 6 }, (_, i) => response(10 + i, BAD));
+    const issues = (await reportFor({ warcRawMembers: members })).issues.filter((i) => i.rule === RULE);
+    expect(issues.map((i) => i.params?.["memberIdx"])).toEqual(["2", "3", "4", "5"]);
+    expect(issues.at(-1)?.params?.["more"]).toBe(2);
+    expect(issues.every((i) => Array.isArray((i.details as { hexPreview?: unknown }).hexPreview))).toBe(true);
+  });
+
   it("照らせない分割の記録は、黙らずに info で告げる（論理記録の digest は 1 つの segment と合わない）", async () => {
     const options: FixtureOptions = {
       warcSegmented: [{ uri: "https://site.test/big", parts: ["first part, ", "last part"] }],

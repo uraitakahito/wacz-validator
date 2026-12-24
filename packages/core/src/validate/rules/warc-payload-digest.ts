@@ -137,7 +137,7 @@ export const warcPayloadDigestRule: ValidationRule = {
                 payloadBytes: check.payloadBytes,
                 // payload 先頭 256 bytes の hex dump — operator が record の運ぶはずのリソース (HTML? image? 全ゼロ
                 // pad?) として妥当に見えるかを目視確認できる。TUI 側の hex viewer がこの field を消費する。
-                hexPreview: check.hexPreview,
+                ...(check.hexPreview !== undefined && { hexPreview: check.hexPreview }),
               },
             });
             break;

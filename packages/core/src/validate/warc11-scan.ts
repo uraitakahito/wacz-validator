@@ -20,6 +20,7 @@ import type { WaczReader } from "../wacz/reader.js";
 import type { WarcHeader } from "../wacz/warc-header.js";
 import { iterateWarcMembers } from "../wacz/warc-iter.js";
 import { formatHexLines } from "../render/hex.js";
+import { ISSUES_PER_MESSAGE } from "./warc-issue-bucket.js";
 import { checkLabelledDigest, unverifiedAlgorithm, type DigestVerdict } from "../wacz/digest.js";
 import { parseWarcFieldsBody, type NamedFields } from "../wacz/named-fields.js";
 import { inspectWarcRecords, type InspectedWarcRecord, type WarcStructureProblem } from "../wacz/warc-records.js";
@@ -63,8 +64,11 @@ export interface ScannedRecord {
 /** `WARC-Payload-Digest` を照らした結果。 */
 export type PayloadDigestCheck =
   | { kind: "same" }
-  /** `computed` は宣言と同じ書き方。`hexPreview` は payload の頭 256 バイト（TUI の hex の表示）。 */
-  | { kind: "different"; computed: string; payloadBytes: number; hexPreview: string[] }
+  /**
+   * `computed` は宣言と同じ書き方。`hexPreview` は payload の頭 256 バイト（TUI の hex の表示）。同じ本の 4 件目より後の
+   * 不一致は持たない（`WarcIssueBucket` が 4 件に丸めて捨てる）。
+   */
+  | { kind: "different"; computed: string; payloadBytes: number; hexPreview?: string[] }
   /** 計算できない algorithm（`algorithm` は書かれた label）。 */
   | { kind: "unverified"; algorithm: string }
   /** HTTP の見出しの終わり（CRLF CRLF）が無く、entity-body を切り出せない。 */
@@ -153,7 +157,7 @@ const PAYLOAD_NOT_CHECKED = new Set(["revisit", "warcinfo", "metadata"]);
 /** block をそのまま payload とする type（§6.4・§6.8）。ほかは HTTP の entity-body。 */
 const PAYLOAD_IS_BLOCK = new Set(["resource", "conversion"]);
 
-const payloadDigestOf = (one: InspectedWarcRecord): ScannedRecord["payloadDigest"] => {
+const payloadDigestOf = (one: InspectedWarcRecord, withPreview: boolean): ScannedRecord["payloadDigest"] => {
   if (!one.sound || one.record === null) return undefined;
   const declared = lastHeader(one, "warc-payload-digest");
   if (declared === undefined) return undefined;
@@ -174,19 +178,27 @@ const payloadDigestOf = (one: InspectedWarcRecord): ScannedRecord["payloadDigest
   if (verdict.kind !== "different") return { declared, check: { kind: "same" } };
   return {
     declared,
-    check: { kind: "different", computed: verdict.computed, payloadBytes: payload.byteLength, hexPreview: formatHexLines(payload) },
+    check: {
+      kind: "different",
+      computed: verdict.computed,
+      payloadBytes: payload.byteLength,
+      ...(withPreview && { hexPreview: formatHexLines(payload) }),
+    },
   };
 };
 
 /** 1 冊の本を記録に区切って検める。試験から直接呼ぶために export する。 */
 export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
+  // 本の中の payload の不一致の数。hex を持つのは、規則が出す 4 件の分だけ。
+  let mismatches = 0;
   const records: ScannedRecord[] = [];
   const add = (raw: Buffer, base: number | undefined): void => {
     for (const one of inspectWarcRecords(raw)) {
       const warcinfoFields = warcinfoFieldsOf(one);
       const blockDigest = blockDigestOf(one);
       const http = httpSummaryOf(one);
-      const payloadDigest = payloadDigestOf(one);
+      const payloadDigest = payloadDigestOf(one, mismatches < ISSUES_PER_MESSAGE);
+      if (payloadDigest?.check.kind === "different") mismatches += 1;
       records.push({
         entry,
         index: records.length + 1,
