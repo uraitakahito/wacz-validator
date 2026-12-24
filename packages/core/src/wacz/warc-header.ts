@@ -23,12 +23,14 @@
  * も含めて何でも受け付ける。
  *
  * Payload-Digest 補助:
- *   - `warcinfo` / `metadata` record の digest は record body をそのまま
- *     対象にする。
- *   - `response` record の digest は HTTP *entity body* — つまり
- *     body の中で最初の `<CRLF><CRLF>` (HTTP header と HTTP payload
- *     を区切る) のあとの bytes — を対象にする。`httpEntityBody`
- *     がそのスライスを抜き出す。
+ *   - payload は type で決まる (WARC 1.1 §6)。`resource` / `conversion` は
+ *     record body をそのまま、`response` / `request` は HTTP *entity body*
+ *     — つまり body の中で最初の `<CRLF><CRLF>` (HTTP header と HTTP
+ *     payload を区切る) のあとの bytes。`httpEntityBody` がそのスライスを
+ *     抜き出す (`warc/payload-digest` は `warc11-scan.ts` の走査の側で同じ
+ *     切り出しをする)。
+ *   - `warcinfo` / `metadata` は payload を持たない (§5.9。この 2 つの
+ *     block の digest は `WARC-Block-Digest` に書く)。
  */
 import { Buffer } from "node:buffer";
 

@@ -5,7 +5,8 @@
  * `WaczReader.readEntry` は呼ぶたびに entry を展開し直す（HTTP なら取り直す）ので、rule ごとに
  * 読むと同じ本を 7 回展開することになる。ここで reader ごとに 1 度だけ読み、記録の見出しと
  * 構造の診断だけを覚える。block の中身は持たない（どの rule も長さしか使わない）。`WARC-Block-Digest` は
- * 読んだ時に block と照らし、結果だけを持つ（`warc/block-digest` が読む）。response・request は、HTTP の見出しの
+ * 読んだ時に block と照らし、結果だけを持つ（`warc/block-digest` が読む）。`WARC-Payload-Digest` も payload と照らし、
+ * 結果と、合わない時の payload の頭 256 バイトの hex だけを持つ（`warc/payload-digest` が読む）。response・request は、HTTP の見出しの
  * 要約（状態・方法・長さの欄）だけを持つ（`warc/truncated` が読む）。warcinfo だけは、
  * 本文を欄に読んだ結果（文字列）を持つ（報告の `warcinfo` の欄のため。`describe/warcinfo.ts`）。
  * 本文の Buffer は展開した本全体を指すので、持つと本を丸ごと抱えることになる。
@@ -18,7 +19,8 @@
 import type { WaczReader } from "../wacz/reader.js";
 import type { WarcHeader } from "../wacz/warc-header.js";
 import { iterateWarcMembers } from "../wacz/warc-iter.js";
-import { checkLabelledDigest, type DigestVerdict } from "../wacz/digest.js";
+import { formatHexLines } from "../render/hex.js";
+import { checkLabelledDigest, unverifiedAlgorithm, type DigestVerdict } from "../wacz/digest.js";
 import { parseWarcFieldsBody, type NamedFields } from "../wacz/named-fields.js";
 import { inspectWarcRecords, type InspectedWarcRecord, type WarcStructureProblem } from "../wacz/warc-records.js";
 import { stripAngleBrackets } from "./warc11-values.js";
@@ -51,7 +53,24 @@ export interface ScannedRecord {
   blockDigest?: { declared: string; verdict: DigestVerdict };
   /** response・request の block の HTTP の見出しの要約。構造が健全で、見出しの終わり（CRLF CRLF）が在る記録だけ。 */
   http?: HttpSummary;
+  /**
+   * `WARC-Payload-Digest`（繰り返されていれば最後の値）を payload と照らした結果。構造が健全で、欄が在り、payload を
+   * 照らす type（warcinfo・metadata・revisit でない）の記録だけが持つ。payload の bytes は持たない。
+   */
+  payloadDigest?: { declared: string; check: PayloadDigestCheck };
 }
+
+/** `WARC-Payload-Digest` を照らした結果。 */
+export type PayloadDigestCheck =
+  | { kind: "same" }
+  /** `computed` は宣言と同じ書き方。`hexPreview` は payload の頭 256 バイト（TUI の hex の表示）。 */
+  | { kind: "different"; computed: string; payloadBytes: number; hexPreview: string[] }
+  /** 計算できない algorithm（`algorithm` は書かれた label）。 */
+  | { kind: "unverified"; algorithm: string }
+  /** HTTP の見出しの終わり（CRLF CRLF）が無く、entity-body を切り出せない。 */
+  | { kind: "no-http-body" }
+  /** 分割した記録。digest は論理記録の payload のもので、1 つの segment とは合わない（§5.9・§7）。 */
+  | { kind: "segment" };
 
 /** HTTP のメッセージの見出しの要約。同じ名の欄が 2 つあれば後ろの値（`getHeader` と同じ）。 */
 export interface HttpSummary {
@@ -129,6 +148,36 @@ const httpSummaryOf = (one: InspectedWarcRecord): HttpSummary | undefined => {
   };
 };
 
+/** payload を照らさない type。revisit は他の記録の payload、warcinfo と metadata は payload を持たない（§5.9）。 */
+const PAYLOAD_NOT_CHECKED = new Set(["revisit", "warcinfo", "metadata"]);
+/** block をそのまま payload とする type（§6.4・§6.8）。ほかは HTTP の entity-body。 */
+const PAYLOAD_IS_BLOCK = new Set(["resource", "conversion"]);
+
+const payloadDigestOf = (one: InspectedWarcRecord): ScannedRecord["payloadDigest"] => {
+  if (!one.sound || one.record === null) return undefined;
+  const declared = lastHeader(one, "warc-payload-digest");
+  if (declared === undefined) return undefined;
+  const type = lastHeader(one, "warc-type")?.toLowerCase() ?? "";
+  if (PAYLOAD_NOT_CHECKED.has(type)) return undefined;
+  if (type === "continuation" || lastHeader(one, "warc-segment-number") !== undefined) return { declared, check: { kind: "segment" } };
+  const algorithm = unverifiedAlgorithm(declared);
+  if (algorithm !== undefined) return { declared, check: { kind: "unverified", algorithm } };
+  const body = one.record.body;
+  let payload: Buffer;
+  if (PAYLOAD_IS_BLOCK.has(type)) payload = body;
+  else {
+    const end = body.indexOf(HEAD_END);
+    if (end === -1) return { declared, check: { kind: "no-http-body" } };
+    payload = body.subarray(end + HEAD_END.length);
+  }
+  const verdict = checkLabelledDigest(declared, payload);
+  if (verdict.kind !== "different") return { declared, check: { kind: "same" } };
+  return {
+    declared,
+    check: { kind: "different", computed: verdict.computed, payloadBytes: payload.byteLength, hexPreview: formatHexLines(payload) },
+  };
+};
+
 /** 1 冊の本を記録に区切って検める。試験から直接呼ぶために export する。 */
 export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
   const records: ScannedRecord[] = [];
@@ -137,6 +186,7 @@ export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
       const warcinfoFields = warcinfoFieldsOf(one);
       const blockDigest = blockDigestOf(one);
       const http = httpSummaryOf(one);
+      const payloadDigest = payloadDigestOf(one);
       records.push({
         entry,
         index: records.length + 1,
@@ -149,6 +199,7 @@ export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
         ...(warcinfoFields !== undefined && { warcinfoFields }),
         ...(blockDigest !== undefined && { blockDigest }),
         ...(http !== undefined && { http }),
+        ...(payloadDigest !== undefined && { payloadDigest }),
       });
     }
   };

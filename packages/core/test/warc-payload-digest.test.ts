@@ -48,7 +48,7 @@ describe("warc/payload-digest が照らす記録", () => {
     expect(forbidden.map((i) => i.params?.["type"])).toEqual(["warcinfo", "metadata"]);
   });
 
-  it("分割した記録の Payload-Digest は論理記録のものなので照らさない", async () => {
+  it("分割した記録の Payload-Digest は論理記録のものなので照らさず、照らしていないことを info で告げる", async () => {
     const logical = sha256Base32(Buffer.from("first part, last part"));
     const options: FixtureOptions = {
       warcSegmented: [{ uri: "https://site.test/big", parts: ["first part, ", "last part"] }],
@@ -57,7 +57,7 @@ describe("warc/payload-digest が照らす記録", () => {
         { index: 2, set: { "WARC-Payload-Digest": logical } },
       ],
     };
-    expect(await digestIssues(options)).toEqual([]);
+    expect(await digestIssues(options)).toEqual(["segment-not-verified", "segment-not-verified"]);
   });
 
   it("conversion は block を payload として照らす", async () => {
@@ -134,5 +134,57 @@ describe("warc/payload-digest が照らす algorithm", () => {
       Array.from({ length: 4 }, () => ["info", `${RULE}.unverified-algorithm`, "blake3"]),
     );
     expect(issues.at(-1)?.params?.["more"]).toBe(1);
+  });
+});
+
+describe("warc/payload-digest が照らす本と member（CAPTURE-10 の残り 1）", () => {
+  const BODY = "<p>payload</p>";
+  const hexOf = (text: string): string => `sha256:${createHash("sha256").update(text).digest("hex")}`;
+  /** Payload-Digest を持つ http の response の記録 1 つ。 */
+  const response = (id: number, digest: string): Buffer => {
+    const block = `HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: ${String(Buffer.byteLength(BODY))}\r\n\r\n${BODY}`;
+    return rawRecord(
+      [
+        "WARC/1.1",
+        "WARC-Type: response",
+        `WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-${String(5000 + id).padStart(12, "0")}>`,
+        "WARC-Date: 2026-05-13T00:00:00Z",
+        `WARC-Target-URI: https://site.test/${String(id)}`,
+        "WARC-IP-Address: 192.0.2.1",
+        `WARC-Payload-Digest: ${digest}`,
+        "Content-Type: application/http;msgtype=response",
+        `Content-Length: ${String(Buffer.byteLength(block))}`,
+      ],
+      block,
+    );
+  };
+  const GOOD = hexOf(BODY);
+  const BAD = hexOf("something else");
+  const said = async (options: FixtureOptions): Promise<[string, string, unknown][]> =>
+    (await reportFor(options)).issues
+      .filter((i) => i.rule === RULE)
+      .map((i) => [i.severity, i.messageKey.slice(RULE.length + 1), i.params?.["memberIdx"]]);
+
+  it("圧縮していない本の記録も照らす（壊した digest は mismatch・壊していなければ何も言わない）", async () => {
+    const plain = (digest: string): FixtureOptions => ({
+      extraWarcs: [{ name: "data-001.warc", uncompressed: true, rawMembers: [response(1, digest)] }],
+    });
+    expect(await said(plain(BAD))).toEqual([["warning", "mismatch", "2"]]);
+    expect(await said(plain(GOOD))).toEqual([]);
+  });
+
+  it("1 つの gzip の member に入った 2 つ目からの記録も照らす", async () => {
+    const two = (digest: string): FixtureOptions => ({ warcRawMembers: [Buffer.concat([response(1, GOOD), response(2, digest)])] });
+    // 本の 1 番目は warcinfo なので、member の 2 つ目の記録は本の 3 番目。
+    expect(await said(two(BAD))).toEqual([["warning", "mismatch", "3"]]);
+    expect(await said(two(GOOD))).toEqual([]);
+  });
+
+  it("照らせない分割の記録は、黙らずに info で告げる（論理記録の digest は 1 つの segment と合わない）", async () => {
+    const options: FixtureOptions = {
+      warcSegmented: [{ uri: "https://site.test/big", parts: ["first part, ", "last part"] }],
+      warcRecordPatches: [{ index: 1, set: { "WARC-Payload-Digest": GOOD } }],
+    };
+    expect(await said(options)).toEqual([["info", "segment-not-verified", "2"]]);
   });
 });

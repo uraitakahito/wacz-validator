@@ -510,6 +510,7 @@
   "warc/payload-digest.mismatch": "WARC record #{memberIdx} payload digest mismatch",
   "warc/payload-digest.no-http-body": "WARC record #{memberIdx} ({recordType}) has WARC-Payload-Digest but no parseable HTTP body",
   "warc/payload-digest.unverified-algorithm": "WARC record #{memberIdx} uses the digest algorithm \"{algo}\", which cannot be computed — not verified",
+  "warc/payload-digest.segment-not-verified": "WARC record #{memberIdx} is a segment — its WARC-Payload-Digest is for the payload of the whole logical record, so it cannot be checked against one segment and is not verified",
   "warc/recording-complete.desc": "browserhive: surface how many recorded requests were incomplete/failed (metadata records of a BrowserHive WARC file)",
   "warc/recording-complete.incomplete": "{incomplete} of {total} recorded requests are incomplete or failed ({percent}%)",
   "warc/storage-store.desc": "every WARC under archive/ must be stored with method STORE (0), not DEFLATE",

@@ -31,8 +31,11 @@
  *
  * iterator は `WarcMember { offset, length, gzipped, raw }` を yield
  * するので、downstream の rule は CDXJ offset をクロスチェックしたり
- * (`cdxj/warc-offsets`)、`raw` から WARC header を parse して
- * payload digest を再計算したり (`warc/payload-digest`) できる。
+ * (`cdxj/warc-offsets`)、`raw` から WARC header を parse したり
+ * (browserhive の規則の多く) できる。WARC 1.1 の規則 (`warc/*`。
+ * `warc/payload-digest` を含む) は、1 つの member に記録が 2 つ以上在る本と
+ * 圧縮していない本も読むため、member でなく `validate/warc11-scan.ts` の
+ * 走査 (Content-Length で記録を区切る) を使う。
  */
 import { crc32, inflateRawSync } from "node:zlib";
 
