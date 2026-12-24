@@ -123,6 +123,15 @@ the kind of finding:
 | A field WARC 1.1 requires is missing, a field it forbids is present, or a value has the wrong form (*shall*, *shall not*) | `warning` | `error` | `info` |
 | A recommendation is not followed (*should*, and the community recommendations in the annotated text) | `info` | `warning` | `info` |
 | Something the standard leaves open: an unknown record type, an unknown truncation reason, an unknown `revisit` profile | `info` | `info` | `info` |
+| A `WARC-Block-Digest` or `WARC-Payload-Digest` that does not match the bytes (`warc/block-digest`, `warc/payload-digest`) | `warning` | `warning` | `warning` |
+
+Three findings do not follow the table:
+
+| Finding | `spec` | `browserhive` | `lenient` | Why |
+| --- | --- | --- | --- | --- |
+| No `WARC-IP-Address` on an HTTP request or response (`warc/mandatory-fields.ip-address-missing`, *should*) | `info` | `info` | `info` | No producer we checked writes it on requests (BrowserHive, Webrecorder and Scoop all leave it off), and replay does not read it, so a `warning` would land on every BrowserHive WACZ |
+| A `WARC-Target-URI`, `WARC-Refers-To-Target-URI` or `WARC-Profile` with characters outside RFC 3986 (`warc/field-values.uri-not-rfc3986`, *shall*) | `warning` | `warning` | `info` | Browsers write URLs by the WHATWG URL rules and leave `\|`, `{` and `}` in the query as they are, so captures made with a browser can hit it |
+| A digest label in its compatibility spelling, or a digest value written in the discouraged Base16 or Base32 form (`warc/field-values.digest-compat-label`, `digest-encoding`, community recommendations) | `info` | `info` | `info` | For BrowserHive the digest form is `browserhive/digest-form`'s to say (an `error` from WARC Profile 1.9.0); a `warning` here would repeat it and would land on files written before that rule existed |
 
 A broken shape is an `error` everywhere because a reader loses the boundaries
 between records, and with them the index and replay. A field that breaks a
