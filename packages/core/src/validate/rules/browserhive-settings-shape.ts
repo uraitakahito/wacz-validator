@@ -17,8 +17,9 @@
  *
  * `acceptLanguage` は任意なので見ない —— 不在は「設定しなかった」で、違反ではない。
  *
- * `userAgent` は WACZ Profile 1.20.0 で、`secretArchive` は WACZ Profile 1.22.0 で必須になった。**archive 自身の宣言
- * (`conformsTo`) で分ける** —— それより前の版を名乗る archive には、その member を書く決まりが無い。
+ * `variables` と `secrets` は WACZ Profile 1.15.0 で、`userAgent` は 1.20.0 で、`secretArchive` は 1.22.0 で必須になった。
+ * **archive 自身の宣言 (`conformsTo`) で分ける** —— それより前の版を名乗る archive には、その member を書く決まりが無い。
+ * `variables` と `secrets` は、空の object と空の配列が「1 つも渡されなかった」を述べる。だから空は通し、不在だけを落とす。
  *
  * `secretArchive` は、値を残すと頼まれたシークレットの名前 → `"keep"`。名前は要求が渡したシークレットのどれかなので、
  * 鍵が `settings.secrets` の部分集合で、値が `keep` であることも見る。文には名前だけを書き、欄の値は報告へ写さない
@@ -50,6 +51,12 @@ const REQUIRED: readonly Member[] = [
   { name: "limits", check: isRecord },
   { name: "urlPolicies", check: Array.isArray },
   { name: "contentTypePolicies", check: Array.isArray },
+];
+
+/** WACZ Profile 1.15.0 で必須になった member。 */
+const REQUIRED_SINCE_1_15: readonly Member[] = [
+  { name: "variables", check: isRecord },
+  { name: "secrets", check: Array.isArray },
 ];
 
 /** WACZ Profile 1.20.0 で必須になった member。 */
@@ -96,6 +103,7 @@ export const browserhiveSettingsShapeRule: ValidationRule = {
     const issues: Issue[] = [];
     const required = [
       ...REQUIRED,
+      ...(profileAtLeast(capture["conformsTo"], 1, 15) ? REQUIRED_SINCE_1_15 : []),
       ...(profileAtLeast(capture["conformsTo"], 1, 20) ? REQUIRED_SINCE_1_20 : []),
       ...(profileAtLeast(capture["conformsTo"], 1, 22) ? REQUIRED_SINCE_1_22 : []),
     ];

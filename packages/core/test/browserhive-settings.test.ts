@@ -38,6 +38,9 @@ const REQUIRED_MEMBERS = [
 ] as const;
 const POLICIES = "browserhive/url-policies";
 const V8 = { major: 8, minor: 0, patch: 0 };
+const PROFILE_1_14 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.14.0/";
+const PROFILE_1_15 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.15.0/";
+const PROFILE_1_32 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/";
 const PROFILE_1_19 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.19.0/";
 const PROFILE_1_20 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.20.0/";
 const PROFILE_1_21 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.21.0/";
@@ -63,6 +66,10 @@ const goodSettings = (over: Record<string, unknown> = {}): Record<string, unknow
   contentTypePolicies: [],
   ...over,
 });
+
+/** profile 1.15.0 どおりの settings。変数もシークレットも渡されなかった取り込み。 */
+const settings115 = (over: Record<string, unknown> = {}): Record<string, unknown> =>
+  goodSettings({ variables: {}, secrets: [], ...over });
 
 /** `goodSettings()` から member を 1 つ落とした形。 */
 const settingsWithout = (member: string): Record<string, unknown> =>
@@ -149,14 +156,66 @@ describe("browserhive/settings-shape", () => {
     ).toEqual([]);
   });
 
+  describe("variables と secrets（WACZ Profile 1.15.0 で必須）", () => {
+    const said = (issues: Issue[]): unknown[] => issues.map((i) => [i.severity, i.messageKey, i.params]);
+    const without = (member: string, settings: Record<string, unknown>): Record<string, unknown> =>
+      Object.fromEntries(Object.entries(settings).filter(([name]) => name !== member));
+
+    it.each(["variables", "secrets"])("1.15.0 を名乗って %s が無ければ落とす", async (member) => {
+      expect(said(await run({ conformsTo: PROFILE_1_15, settings: without(member, settings115()) }))).toEqual([
+        ["error", `${SHAPE}.missing-member`, { member }],
+      ]);
+    });
+
+    it.each(["variables", "secrets"])("後の版（1.32.0）を名乗っても、%s が無ければ落とす", async (member) => {
+      const settings = settings115({ userAgent: "Probe/1 BrowserHive", secretArchive: {} });
+      expect(await run({ conformsTo: PROFILE_1_32, settings })).toEqual([]);
+      expect(said(await run({ conformsTo: PROFILE_1_32, settings: without(member, settings) }))).toEqual([
+        ["error", `${SHAPE}.missing-member`, { member }],
+      ]);
+    });
+
+    it("空の object と空の配列を通す —— それが「1 つも渡されなかった」の綴り", async () => {
+      expect(await run({ conformsTo: PROFILE_1_15, settings: settings115() })).toEqual([]);
+    });
+
+    it("渡された変数の値とシークレットの名前が在っても何も言わない", async () => {
+      const settings = settings115({ variables: { keyword: "民法" }, secrets: ["api_token"] });
+      expect(await run({ conformsTo: PROFILE_1_15, settings })).toEqual([]);
+    });
+
+    it.each([
+      ["variables", [], "array"],
+      ["variables", "x", "string"],
+      ["secrets", {}, "object"],
+      ["secrets", "api_token", "string"],
+    ])("1.15.0 を名乗って %s が違う型（%o）なら落とす", async (member, value, found) => {
+      expect(said(await run({ conformsTo: PROFILE_1_15, settings: settings115({ [member]: value }) }))).toEqual([
+        ["error", `${SHAPE}.wrong-type`, { member, found }],
+      ]);
+    });
+
+    /**
+     * **正しい古い archive を落とさない。** 1.14.0 までは、この 2 つを書く決まりが無い。線を 1 つ手前に引き間違えた
+     * 実装（1.14 以上）と、版を見ない実装は、ここで赤くなる。
+     */
+    it("1.14.0 を名乗る archive には当てない", async () => {
+      expect(await run({ conformsTo: PROFILE_1_14, settings: goodSettings() })).toEqual([]);
+    });
+
+    it("版を名乗らない archive には当てない", async () => {
+      expect(await run({ settings: goodSettings() })).toEqual([]);
+    });
+  });
+
   describe("userAgent（WACZ Profile 1.20.0 で必須）", () => {
     it("1.20.0 を名乗って userAgent が無ければ落とす", async () => {
-      const issues = await run({ conformsTo: PROFILE_1_20, settings: goodSettings() });
+      const issues = await run({ conformsTo: PROFILE_1_20, settings: settings115() });
       expect(issues.map((i) => [i.messageKey, i.params?.["member"]])).toEqual([[`${SHAPE}.missing-member`, "userAgent"]]);
     });
 
     it("1.19.0 を名乗る archive には当てない", async () => {
-      expect(await run({ conformsTo: PROFILE_1_19, settings: goodSettings() })).toEqual([]);
+      expect(await run({ conformsTo: PROFILE_1_19, settings: settings115() })).toEqual([]);
     });
 
     it("版を名乗らない archive には当てない", async () => {
@@ -164,19 +223,19 @@ describe("browserhive/settings-shape", () => {
     });
 
     it("1.20.0 を名乗って userAgent が文字列でなければ落とす", async () => {
-      const issues = await run({ conformsTo: PROFILE_1_20, settings: goodSettings({ userAgent: 1 }) });
+      const issues = await run({ conformsTo: PROFILE_1_20, settings: settings115({ userAgent: 1 }) });
       expect(issues.map((i) => [i.messageKey, i.params?.["member"]])).toEqual([[`${SHAPE}.wrong-type`, "userAgent"]]);
     });
 
     it("1.20.0 を名乗って文字列の userAgent が在れば何も言わない", async () => {
-      expect(await run({ conformsTo: PROFILE_1_20, settings: goodSettings({ userAgent: "Probe/1 BrowserHive" }) })).toEqual([]);
+      expect(await run({ conformsTo: PROFILE_1_20, settings: settings115({ userAgent: "Probe/1 BrowserHive" }) })).toEqual([]);
     });
   });
 
   describe("secretArchive（WACZ Profile 1.22.0 で必須）", () => {
     /** 1.22.0 どおりの settings。名前 `api_token` と `login` が渡され、`api_token` だけ値を残すと頼まれた。 */
     const settings122 = (over: Record<string, unknown> = {}): Record<string, unknown> =>
-      goodSettings({ userAgent: "Probe/1 BrowserHive", secrets: ["api_token", "login"], secretArchive: { api_token: "keep" }, ...over });
+      settings115({ userAgent: "Probe/1 BrowserHive", secrets: ["api_token", "login"], secretArchive: { api_token: "keep" }, ...over });
 
     const said = (issues: Issue[]): unknown[] => issues.map((i) => [i.messageKey, i.params]);
 
@@ -213,6 +272,7 @@ describe("browserhive/settings-shape", () => {
 
     it("settings.secrets が読めなければ、どの鍵も部分集合ではない", async () => {
       expect(said(await run({ conformsTo: PROFILE_1_22, settings: settings122({ secrets: "api_token" }) }))).toEqual([
+        [`${SHAPE}.wrong-type`, { member: "secrets", found: "string" }],
         [`${SHAPE}.secret-archive-name`, { name: "api_token" }],
       ]);
     });
@@ -224,11 +284,11 @@ describe("browserhive/settings-shape", () => {
     });
 
     it("1.21.0 を名乗る archive には当てない —— 無くても、形が違っても", async () => {
-      expect(await run({ conformsTo: PROFILE_1_21, settings: goodSettings({ userAgent: "Probe/1 BrowserHive" }) })).toEqual([]);
+      expect(await run({ conformsTo: PROFILE_1_21, settings: settings115({ userAgent: "Probe/1 BrowserHive" }) })).toEqual([]);
       expect(
         await run({
           conformsTo: PROFILE_1_21,
-          settings: goodSettings({ userAgent: "Probe/1 BrowserHive", secretArchive: { other: "drop" } }),
+          settings: settings115({ userAgent: "Probe/1 BrowserHive", secretArchive: { other: "drop" } }),
         }),
       ).toEqual([]);
     });
