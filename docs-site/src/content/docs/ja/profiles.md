@@ -120,7 +120,7 @@ profile が変えるのは指摘の等級だけで、等級は指摘の種類で
 | 指摘 | `spec` | `browserhive` | `lenient` | 訳 |
 | --- | --- | --- | --- | --- |
 | HTTP の要求・応答に `WARC-IP-Address` が無い（`warc/mandatory-fields.ip-address-missing`・*should*） | `info` | `info` | `info` | 確かめた書き手はどれも要求に書かず（BrowserHive・Webrecorder・Scoop）、replay も読まない欄なので、`warning` にすると BrowserHive のどの WACZ にも付きます |
-| `WARC-Target-URI`・`WARC-Refers-To-Target-URI`・`WARC-Profile` の字が RFC 3986 の外（`warc/field-values.uri-not-rfc3986`・*shall*） | `warning` | `info` | `info` | ブラウザは URL を WHATWG URL の決まりで書き、`\|`・`{`・`}`・`^`・`[` などをそのまま残します。BrowserHive はブラウザの URL を `WARC-Target-URI` にそのまま書き、`%XX` に直しません。replay は、ブラウザが求める URL で記録を引くので、直すと違う取り込みが出ることがあるためです |
+| `WARC-Target-URI`・`WARC-Refers-To-Target-URI`・`WARC-Profile` の字が RFC 3986 の外（`warc/field-values.uri-not-rfc3986`・*shall*） | `warning` | `info` | `info` | ブラウザは URL を WHATWG URL の決まりで書き、`\|`・`{`・`}`・`^`・`[` などをそのまま残します。BrowserHive はブラウザの URL を `WARC-Target-URI` にそのまま書き、`%XX` に直しません。replay は、ブラウザが求める URL で記録を引くので、直すと違う取り込みが出ることがあるためです（[BrowserHive WARC Profile 1.10.0 の Characters of the target URI](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/ja/#target-uri-characters)） |
 | digest の label が互換の綴り・digest の値が勧められない Base16・Base32 の書き方（`warc/field-values.digest-compat-label`・`digest-encoding`・注釈の勧め） | `info` | `info` | `info` | BrowserHive の digest の書き方は `browserhive/digest-form` が言います（WARC Profile 1.9.0 から `error`）。ここで `warning` にすると同じことを 2 度言い、その決まりより前に書いた本にも付きます |
 
 形の崩れがどこでも `error` なのは、読む側が記録の境目を見失い、索引と replay も一緒に失うからです。
