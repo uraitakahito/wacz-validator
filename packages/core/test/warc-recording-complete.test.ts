@@ -227,11 +227,13 @@ describe("producer のバージョンによるゲート", () => {
   const skippedHere = (report: Report): SkippedRule | undefined =>
     report.skipped?.find((s) => s.rule === RULE);
 
-  it("バージョンを名乗らなければ従来どおり走る（skipped は key ごと出ない）", async () => {
+  it("バージョンを名乗らなければ従来どおり走る（版で外した rule は skipped に無い）", async () => {
     // 既定を「バージョンを問わない」に置いている根拠。ここが崩れると、バージョンを書かない
-    // 既存の呼び出しの出力が変わる。
+    // 既存の呼び出しの出力が変わる。この見本は BrowserHive を名乗らない (browserhive:capture が無い) ので、
+    // 名乗りの要る rule だけは skipped に not-declared で載る (CAPTURE-33)
     const report = await reportFor({ name: "browserhive" });
-    expect(report.skipped).toBeUndefined();
+    expect(report.skipped?.filter((s) => s.reason === "profile-version")).toEqual([]);
+    expect(report.skipped?.every((s) => s.reason === "not-declared")).toBe(true);
     expect(report.issues.some((i) => i.rule === RULE)).toBe(true);
   });
 

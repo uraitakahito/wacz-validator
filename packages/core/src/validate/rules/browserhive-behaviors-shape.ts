@@ -78,6 +78,7 @@ export const browserhiveBehaviorsShapeRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=8.6.0" },
   },
   run: async (wacz) => {

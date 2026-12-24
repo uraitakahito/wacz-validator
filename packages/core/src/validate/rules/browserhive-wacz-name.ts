@@ -37,6 +37,7 @@ export const browserhiveWaczNameRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
   },
   run: async (wacz) => {
     const name = packageNameOf(wacz.source);

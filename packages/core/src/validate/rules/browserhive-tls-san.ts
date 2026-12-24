@@ -39,6 +39,7 @@ export const browserhiveTlsSanRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=3.7.0" },
   },
 

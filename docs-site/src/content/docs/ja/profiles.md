@@ -36,8 +36,10 @@ profile がすることは 2 つです。**severity を組み替える**こと�
 `.cdxj.gz` は許しません。
 
 BrowserHive 生成の archive だと分かっていて、その house rule も守らせたいときに
-使います。BrowserHive WACZ でない WACZ に当てると、その archive が従うと約束していない
-慣習まで指摘することになります。
+使います。BrowserHive を名乗らない WACZ（`datapackage.json` に `browserhive:capture` が無い）に当てると、
+名乗りで当て分ける `browserhive/*` の rule は走らず、JSON の `skipped` に `not-declared` で残ります
+（passed には数えません）。WARC の名乗りや file の有無で当て分ける rule と、`spec` の rule の severity を
+組み替える物は、名乗らない WACZ にも当たります。
 
 #### producer のバージョンを添える
 

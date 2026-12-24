@@ -203,6 +203,7 @@ export const browserhiveDocumentWithheldRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=13.0.0" },
   },
   run: async (wacz) => {

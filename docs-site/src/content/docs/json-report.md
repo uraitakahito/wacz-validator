@@ -200,12 +200,40 @@ written down**, in `skipped`:
 ]
 ```
 
+There are three reasons (`reason`):
+
+| `reason` | Why the rule did not run |
+|---|---|
+| `profile-version` | the producer version appended to `--profile` is outside the rule's range (`range` is given too) |
+| `not-declared` | the rule applies only to a WACZ that declares BrowserHive (`browserhive:capture` in `datapackage.json`), and this one does not |
+| `multi-wacz-package` | this WACZ is a bundle (see [`members`](#members--the-wacz-files-inside-a-bundle) below) and the rule is for a leaf WACZ |
+
 Like `stats`, the key is absent when there is nothing to report, so a run
-without a version has no `skipped` key.
+without a version, on a WACZ that declares BrowserHive (or under `spec` or `lenient`), has no `skipped` key.
 
 It is explicit rather than omitted because an empty `issues` has two possible
 meanings — "looked, found nothing" and "never looked". A consumer that assumes
 the first is being misled.
+
+## `members` — the WACZ files inside a bundle
+
+For a WACZ whose `datapackage.json` has `profile: "multi-wacz-package"` (a bundle that stores original WACZ files as
+uncompressed entries — the shape of wabac.js and of a Browsertrix collection download), only the bundle rules
+(`multi-wacz/*`: each inner entry is present and stored uncompressed, the outer `hash` and `bytes` match it, and it is a
+WACZ nested one level only) run on the outside, and the leaf rules are recorded in `skipped` with
+`multi-wacz-package`. Each inner WACZ is then validated with the same rules and profile and listed in `members`.
+
+```json
+"members": [
+  { "name": "a.wacz", "path": "a.wacz", "report": { "source": { "kind": "file", "path": "/…/bundle.wacz#!/a.wacz" }, "summary": { "…": "…" }, "…": "…" } }
+]
+```
+
+- `report` has the same shape as for a leaf WACZ. Its `source` is the outer source with `#!/<path>` appended, and an
+  inner issue's `location.entry` is a path inside the inner WACZ.
+- The outer `summary` counts include the inner ones (so the CLI's exit code also catches inner errors).
+- An entry that could not be opened, or was compressed, is not in `members`; the outer `multi-wacz/*` rules report it.
+- A leaf WACZ's JSON has no `members` key, and the bundle rules are `excluded` there.
 
 ## `rules` — one row per rule
 
@@ -220,9 +248,10 @@ that did not run.
   rewritten severities. A rule whose warning `lenient` lowers to `info` is
   `noted` there and `warned` under `spec`.
 - `excluded` is a rule the profile leaves out by definition
-  (`applicability.excludeProfiles` — the BrowserHive rules under `spec`).
-  `skipped` is the same rule as in [`skipped`](#skipped--recording-what-was-not-looked-at),
-  with its `range`. Both have all counts at 0.
+  (`applicability.excludeProfiles` — the BrowserHive rules under `spec`), or a rule for another shape of WACZ
+  (`multi-wacz/*` on a leaf WACZ). `skipped` is the same rule as in
+  [`skipped`](#skipped--recording-what-was-not-looked-at), with its `reason` (and `range` for `profile-version`).
+  Both have all counts at 0.
 - The counts add up to `summary.failed`, `summary.warnings` and `summary.info`.
 - In the JSON that wacz-validator prints, `description` (the rule's
   explanation in the requested language) is added, and `docs` is folded to one

@@ -1467,6 +1467,60 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "outcome": "excluded",
       "rule": "browserhive/tls-san",
     },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each WACZ named in the outer resources is in the zip and stored uncompressed (STORE), because readers open inner WACZ files by range",
+      "descriptionKey": "multi-wacz/members-stored.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-stored",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: the hash and bytes in the outer resources match the bytes of each inner WACZ",
+      "descriptionKey": "multi-wacz/member-hashes.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/member-hashes",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each inner entry opens as a WACZ (a zip with datapackage.json) and is not itself a bundle (one level of nesting only)",
+      "descriptionKey": "multi-wacz/members-are-wacz.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-are-wacz",
+    },
   ],
   "source": {
     "kind": "file",
@@ -2955,6 +3009,60 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "outcome": "excluded",
       "rule": "browserhive/tls-san",
     },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each WACZ named in the outer resources is in the zip and stored uncompressed (STORE), because readers open inner WACZ files by range",
+      "descriptionKey": "multi-wacz/members-stored.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-stored",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: the hash and bytes in the outer resources match the bytes of each inner WACZ",
+      "descriptionKey": "multi-wacz/member-hashes.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/member-hashes",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each inner entry opens as a WACZ (a zip with datapackage.json) and is not itself a bundle (one level of nesting only)",
+      "descriptionKey": "multi-wacz/members-are-wacz.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-are-wacz",
+    },
   ],
   "source": {
     "kind": "file",
@@ -4412,6 +4520,60 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       ],
       "outcome": "excluded",
       "rule": "browserhive/tls-san",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each WACZ named in the outer resources is in the zip and stored uncompressed (STORE), because readers open inner WACZ files by range",
+      "descriptionKey": "multi-wacz/members-stored.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-stored",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: the hash and bytes in the outer resources match the bytes of each inner WACZ",
+      "descriptionKey": "multi-wacz/member-hashes.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/member-hashes",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "multi-wacz-package: each inner entry opens as a WACZ (a zip with datapackage.json) and is not itself a bundle (one level of nesting only)",
+      "descriptionKey": "multi-wacz/members-are-wacz.desc",
+      "docs": [
+        {
+          "label": "WACZ multi-WACZ (webrecorder/specs #112)",
+          "url": "https://github.com/webrecorder/specs/issues/112",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "multi-wacz/members-are-wacz",
     },
   ],
   "source": {

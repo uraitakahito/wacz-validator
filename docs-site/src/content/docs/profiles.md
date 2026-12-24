@@ -40,8 +40,10 @@ BrowserHive — for example that
 paired with a `.idx`.
 
 Use it when the archive is known to come from BrowserHive and you want its house
-rules enforced too. On a WACZ that is not a BrowserHive WACZ it will report
-conventions that archive never agreed to follow.
+rules enforced too. On a WACZ that does not declare BrowserHive (no `browserhive:capture` in its `datapackage.json`),
+the `browserhive/*` rules that depend on that declaration do not run and are recorded in `skipped` with
+`not-declared` (they are not counted as passed). The rules that look at the WARC's own declaration or at whether a file
+is present, and the severity changes this profile makes to `spec` rules, still apply to such a WACZ.
 
 #### Pinning the producer version
 

@@ -48,6 +48,7 @@ export const browserhiveTlsChainRule: ValidationRule = {
   applicability: {
     // 規格外の producer 指標。browserhive profile のときだけ走る。
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
   },
 
   run: async (wacz) => {

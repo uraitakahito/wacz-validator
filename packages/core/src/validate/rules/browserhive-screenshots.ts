@@ -265,6 +265,7 @@ export const browserhiveScreenshotsRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
   },
   run: async (wacz) => {
     const capture = await readCapture(wacz);
