@@ -104,11 +104,17 @@ Rules fall into groups by the layer they inspect:
     asks of every record, whoever wrote it: the record's shape (version line,
     CRLF, `Content-Length`, the closing CRLF CRLF), the fields it must carry,
     the fields its type must not carry, the form of each field's value, the
-    `Content-Type` the standard recommends, `revisit` profiles and segmented
-    records. These run under every profile; how each finding is graded is on
+    `Content-Type` the standard recommends, `revisit` profiles, segmented
+    records, how records relate to each other (unique record IDs, one
+    `WARC-Date` per capture, what a `revisit` refers to), truncated responses,
+    and whether `WARC-Block-Digest` and `WARC-Payload-Digest` match the bytes.
+    These read every record — in uncompressed WARCs too, and when one gzip
+    member holds several records. They run under every profile; how each
+    finding is graded is on
     [Profiles](/wacz-validator/profiles/#how-the-warc-11-rules-are-graded).
   - how the WARC is stored and recorded: independently-decodable gzip members,
-    payload digests, and whether the recording is complete. The last of these,
+    how the WARC is stored in the ZIP, and whether the recording is complete.
+    The last of these,
     [`warc/recording-complete`](#warc-recording-complete), is the one `warc/*`
     rule that runs only under `--profile browserhive`: it counts the `metadata`
     records BrowserHive writes for fetches that failed or were cut short, a
