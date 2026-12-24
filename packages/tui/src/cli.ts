@@ -103,7 +103,7 @@ program
   .name("wacz-validator")
   .description("Interactive TUI for WACZ validation (use wacz-validator-validate for JSON output)")
   .version(`${BUILD_INFO.version} (${BUILD_INFO.gitSha})`)
-  .argument("<source>", "Local path, s3://bucket/key URI or http(s):// URL of the .wacz to validate")
+  .argument("<source>", "Local path or s3://bucket/key URI of the .wacz to validate")
   .option(
     "--profile <name>",
     `Rule profile (${ALL_PROFILES.join(" | ")}), optionally @<x.y.z> for a producer version ` +
