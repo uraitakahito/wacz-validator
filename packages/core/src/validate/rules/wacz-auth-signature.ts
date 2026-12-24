@@ -4,12 +4,31 @@
  * `datapackage-digest.json` の `signedData` が、**それ自身の中身と辻褄が合って
  * いるか**。
  *
- * 確かめるのは 2 つだけ:
+ * 確かめるのは 3 つだけ:
  *
+ *   0. `signedData.hash` が、このアーカイブの `datapackage.json` の sha256 である
  *   1. `signature` が、`domainCert` の先頭証明書の鍵で `hash` を覆っている
  *   2. その証明書が `domain` を覆っている
  *
- * ## 2 つだけである理由
+ * ## 0 が要る理由 (CAPTURE-78)
+ *
+ * 1 は `hash` の**字**に対して署名を検める。だから、別のアーカイブの本物の
+ * `signedData` を入れた WACZ は、外側の `hash` をそのままにすれば 1 も 2 も通り、
+ * `datapackage/digest` (外側の `hash` だけを照らす) も何も言わなかった ——
+ * 2026-11-05 に実物で確かめた形。仕様は `signedData.hash` を「datapackage.json の
+ * sha256 hash」と書く。外側の `hash` ではなく実際のバイト列と照らすのは、外側は
+ * `datapackage/digest` が照らすので、2 つの rule が互いに頼らずに済むため
+ * (外側ごと差し替えた形では、2 つが別々に error を出す)。
+ *
+ * `datapackage.json` が無ければ照らす相手が無いので、0 は何も言わず、`verified` も
+ * 出さない (不在は構造の rule の持ち場)。照らせていないのに「確かめた」と言わない。
+ *
+ * ## 1 と 2 も 0 とは別に見る
+ *
+ * 0 が落ちても 1 と 2 は検める。別のアーカイブの本物の署名なら 1 は通り、
+ * 書き換えた `hash` なら 1 も落ちる —— どちらの形かが報告から読める。
+ *
+ * ## 鎖と timestamp を見ない理由
  *
  * wacz-auth の検証は 4 段ある。残りの 2 段 —— チェーンが信頼できる root へ辿り
  * 着くか、timestamp が有効か —— は**呼ぶ側が持ち込む知識**を要求する。
@@ -24,10 +43,10 @@
  * ## それでも塞がる穴
  *
  * 「改竄された `signedData` は wacz-validator を通り、`wacz-signer verify` でだけ落ちる」と
- * 記録されていた穴は、これで閉じる。改竄は 1 の署名検証を壊すので、anchor を
- * 一切持ち込まずに検出できる。`datapackage/digest` は `hash` が
- * `datapackage.json` と一致するかまでは見るが、**その `hash` に誰が署名したかは
- * 見ていない**。
+ * 記録されていた穴は、これで閉じる。改竄は 1 の署名検証を壊し、別のアーカイブの
+ * 署名への差し替えは 0 を壊すので、どちらも anchor を一切持ち込まずに検出できる。
+ * `datapackage/digest` は `hash` が `datapackage.json` と一致するかまでは見るが、
+ * **その `hash` に誰が署名したかは見ていない**。
  *
  * ## 署名が無いアーカイブについては何も言わない
  *
@@ -40,6 +59,8 @@ import { X509Certificate, verify as cryptoVerify } from "node:crypto";
 import { Buffer } from "node:buffer";
 
 import { ok } from "../../result.js";
+import { sha256Hex } from "../../wacz/digest.js";
+import { datapackageOf } from "../datapackage-source.js";
 import type { Issue, ValidationRule } from "../domain.js";
 
 const RULE = "wacz-auth/signature";
@@ -119,6 +140,25 @@ export const waczAuthSignatureRule: ValidationRule = {
       return ok(issues);
     }
 
+    // 0. 署名された hash は、このアーカイブの datapackage.json の hash か。照らせなければ
+    //    (datapackage.json が無い) bound は false のまま —— 何も言わず、verified も出さない。
+    const { bytes: datapackage } = await datapackageOf(wacz);
+    let bound = false;
+    if (datapackage !== undefined) {
+      const actual = sha256Hex(datapackage);
+      if (hash === actual) bound = true;
+      else {
+        issues.push({
+          rule: RULE,
+          severity: "error",
+          messageKey: `${RULE}.hash-mismatch`,
+          params: {},
+          location: { entry: DIGEST_ENTRY },
+          details: { expected: actual, actual: hash as string },
+        });
+      }
+    }
+
     const chain = parsePemChain(domainCert as string);
     const leaf = chain?.[0];
     if (leaf === undefined) {
@@ -154,8 +194,9 @@ export const waczAuthSignatureRule: ValidationRule = {
     }
 
     // 問題が無くても「何を確かめたか」を残す。出さないと、署名を検証していない
-    // アーカイブと、検証して通ったアーカイブが同じ見た目になる。
-    if (issues.length === 0) {
+    // アーカイブと、検証して通ったアーカイブが同じ見た目になる。0 を照らせなかった
+    // (datapackage.json が無い) なら、確かめたとは言わない。
+    if (issues.length === 0 && bound) {
       issues.push({
         rule: RULE,
         severity: "info",

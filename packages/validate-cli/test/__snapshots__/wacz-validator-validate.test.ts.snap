@@ -128,7 +128,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "wacz-auth: checks that the signature in datapackage-digest.json covers the hash it claims, under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
+      "description": "wacz-auth: checks that the hash signed in datapackage-digest.json is the sha256 of this archive's datapackage.json, that the signature covers it under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
       "descriptionKey": "wacz-auth/signature.desc",
       "docs": [
         {
@@ -1670,7 +1670,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "wacz-auth: checks that the signature in datapackage-digest.json covers the hash it claims, under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
+      "description": "wacz-auth: checks that the hash signed in datapackage-digest.json is the sha256 of this archive's datapackage.json, that the signature covers it under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
       "descriptionKey": "wacz-auth/signature.desc",
       "docs": [
         {
@@ -3182,7 +3182,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "wacz-auth: checks that the signature in datapackage-digest.json covers the hash it claims, under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
+      "description": "wacz-auth: checks that the hash signed in datapackage-digest.json is the sha256 of this archive's datapackage.json, that the signature covers it under the certificate the package carries, and that the certificate covers the domain it names. Uses only what the package holds — whether the chain reaches a trusted root, and whether the timestamp is valid, are the verifier's own decisions and are not asked here.",
       "descriptionKey": "wacz-auth/signature.desc",
       "docs": [
         {

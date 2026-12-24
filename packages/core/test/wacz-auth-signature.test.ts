@@ -11,15 +11,21 @@
  *
  * ## fixture は本物
  *
- * `fixtures/signing/signed-data.json` は wacz-signer が実際に作ったもの。
- * placeholder にすると、**常に true を返す verifier がここの全テストを通る**。
- * だから各検査を両方向で固定する —— 正しい入力と、その検査だけを落とす 1 つの改変。
+ * `fixtures/signing/signed-data.json` は wacz-signer が、隣の
+ * `fixtures/signing/datapackage.json` のバイト列の hash に実際に署名したもの
+ * (作り方は同じ folder の README.md)。placeholder にすると、**常に true を返す
+ * verifier がここの全テストを通る**。だから各検査を両方向で固定する —— 正しい
+ * 入力と、その検査だけを落とす 1 つの改変。
+ *
+ * `fixtures/signing/other-archive-signed-data.json` も wacz-signer の本物の署名だが、
+ * 覆うのは別の `datapackage.json`。**別のアーカイブの本物の署名**の見本 (CAPTURE-78)。
  *
  * chain と timestamp は**ここでは見ない**。あれは呼ぶ側の trust anchor を要求する
  * ので、`browserhive/tls-chain` が先に答えを出している方針
  * (「ルートストアは検査する側のもの」) に従って wacz-signer の持ち場に残してある。
  * だから fixture にも `timeSignature` と `timestampCert` は写していない。
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -34,8 +40,15 @@ import { buildWacz, type FixtureOptions } from "./fixtures/generator.js";
 
 const RULE = "wacz-auth/signature";
 
-const REAL = JSON.parse(
-  readFileSync(join(import.meta.dirname, "fixtures/signing/signed-data.json"), "utf-8"),
+const SIGNING = join(import.meta.dirname, "fixtures/signing");
+const REAL = JSON.parse(readFileSync(join(SIGNING, "signed-data.json"), "utf-8")) as Record<
+  string,
+  unknown
+>;
+/** REAL が覆う `datapackage.json` のバイト列。WACZ にこのまま入れる。 */
+const SIGNED_DATAPACKAGE = readFileSync(join(SIGNING, "datapackage.json"));
+const OTHER_ARCHIVE = JSON.parse(
+  readFileSync(join(SIGNING, "other-archive-signed-data.json"), "utf-8"),
 ) as Record<string, unknown>;
 
 /** 本物の署名に、壊したい箇所だけを上書きして被せる。 */
@@ -53,8 +66,9 @@ describe("wacz-auth/signature", () => {
     await rm(tmpDir, { recursive: true, force: true });
   });
 
+  /** 既定は、REAL が覆う datapackage.json を入れた WACZ。 */
   const run = async (options: FixtureOptions): Promise<Issue[]> => {
-    const { bytes } = await buildWacz(options);
+    const { bytes } = await buildWacz({ datapackageBytes: SIGNED_DATAPACKAGE, ...options });
     const path = join(tmpDir, "fixture.wacz");
     await writeFile(path, bytes);
     const source = parseReportSource(path);
@@ -80,6 +94,27 @@ describe("wacz-auth/signature", () => {
   });
 
   /**
+   * **CAPTURE-78 の穴。** 外側の `hash` はこのアーカイブの物のまま、`signedData` だけを
+   * 別のアーカイブの本物にした WACZ。署名は自分の `hash` を正しく覆うので 1 も 2 も
+   * 通り、`datapackage/digest` も黙る —— 前は `verified` と言っていた。
+   */
+  it("別のアーカイブの本物の signedData を入れた WACZ を落とす", async () => {
+    const issues = await run({ signedData: OTHER_ARCHIVE });
+    expect(issues.map((i) => i.messageKey)).toEqual([`${RULE}.hash-mismatch`]);
+    expect(issues[0]?.severity).toBe("error");
+    expect(issues[0]?.details).toEqual({
+      expected: `sha256:${createHash("sha256").update(SIGNED_DATAPACKAGE).digest("hex")}`,
+      actual: OTHER_ARCHIVE["hash"],
+    });
+  });
+
+  it("datapackage.json が無ければ照らせないので、verified と言わない", async () => {
+    // 不在は構造の rule の持ち場。ここは重ねて言わず、確かめたとも言わない。
+    const issues = await run({ signedData: signedData(), omitDatapackage: true });
+    expect(issues).toEqual([]);
+  });
+
+  /**
    * **この 1 件がこの rule の存在理由。** 署名を 1 バイト変えるだけで、
    * `wacz-signer verify` を待たずにここで落ちる。
    */
@@ -91,10 +126,17 @@ describe("wacz-auth/signature", () => {
     expect(issues[0]?.severity).toBe("error");
   });
 
-  /** 署名は元の `hash` を覆っている。差し替えれば検証は通らない。 */
+  /**
+   * 署名は元の `hash` を覆っている。書き換えた `hash` は datapackage.json の hash でも
+   * なく、署名もそれを覆わない —— 2 つが別々に落ちる (別のアーカイブの本物の署名なら、
+   * 落ちるのは hash-mismatch だけ。上の試験)。
+   */
   it("hash を書き換えたら落とす", async () => {
     const issues = await run({ signedData: signedData({ hash: `sha256:${"0".repeat(64)}` }) });
-    expect(issues.map((i) => i.messageKey)).toEqual([`${RULE}.signature-mismatch`]);
+    expect(issues.map((i) => i.messageKey)).toEqual([
+      `${RULE}.hash-mismatch`,
+      `${RULE}.signature-mismatch`,
+    ]);
   });
 
   /** 証明書が覆っていない名前を名乗るのは、別の主体の署名を流用した形。 */
