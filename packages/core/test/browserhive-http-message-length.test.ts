@@ -42,6 +42,7 @@ const message = ({ type = "response", id = 0, head, body = "" }: MessageSpec): B
       `WARC-Record-ID: ${recordId(id)}`,
       "WARC-Date: 2026-11-28T00:00:00Z",
       `WARC-Target-URI: ${URI}`,
+      "WARC-IP-Address: 192.0.2.1",
       `Content-Type: application/http;msgtype=${type}`,
       `Content-Length: ${String(Buffer.byteLength(block))}`,
     ],

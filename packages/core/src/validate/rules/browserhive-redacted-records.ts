@@ -13,7 +13,7 @@
  *   - `truncated: secret` の metadata は、`WARC-Truncated: secret` の `response` を指す（`request` は指さない）
  *   - この 2 種類のレコードの `WARC-Block-Digest`・`WARC-Payload-Digest`（sha256 のとき）と HTTP の `Content-Length`
  *     が、レコードが持っているバイト列を言っている。元のバイト列の digest が残っていると、読み手が値の候補を
- *     試せる。`warc/payload-digest` は不一致を warning でしか言わず、`WARC-Block-Digest` は見ない
+ *     試せる。`warc/payload-digest`・`warc/block-digest` は不一致を warning でしか言わない（ここは error で言う）
  *
  * **値が残っていないことは、この rule では確かめられない。** 値を知らないので。緑が言うのは、名乗りとレコードの形が
  * 食い違っていないことだけで、レコードから値が消えたことではない。`BrowserHive-Redacted` を持たないレコードに `***` が

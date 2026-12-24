@@ -14,20 +14,23 @@ import { firedWarc11Rules, reportFor, warc11Issues } from "./fixtures/warc11.js"
 
 const RULE = "warc/revisit";
 const URI = "https://site.test/a";
-const IDENTICAL: WarcRevisitSpec = {
+const HEADERS_ONLY = "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n";
+/** 見出しを残さない identical-payload-digest（block が空。§6.7.2 は見出しを残すことを勧める）。 */
+const IDENTICAL_BARE: WarcRevisitSpec = {
   uri: URI,
-  payloadDigest: "sha256:AKHYCAGIN35Z6VJCEI6PWPKOKV244246G6CMPBDKI4MEL7CU54NQ",
+  payloadDigest: "sha256:abababababababababababababababababababababababababababababababab",
   refersTo: "<urn:uuid:00000000-0000-0000-0000-000000000200>",
   refersToTargetUri: URI,
   refersToDate: "2026-05-13T00:00:00Z",
 };
+/** 勧めどおりの identical-payload-digest: 応答の見出しを残し、重複を省いた切り詰めとして length を書く。 */
+const IDENTICAL: WarcRevisitSpec = { ...IDENTICAL_BARE, block: HEADERS_ONLY, truncated: "length" };
 const NOT_MODIFIED: WarcRevisitSpec = {
   uri: URI,
   profile: REVISIT_PROFILE_SERVER_NOT_MODIFIED,
   refersTo: "<urn:uuid:00000000-0000-0000-0000-000000000200>",
   refersToDate: "2026-05-13T00:00:00Z",
 };
-const HEADERS_ONLY = "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n";
 
 const found = async (revisit: WarcRevisitSpec, profile: RuleProfile = "spec", extra: FixtureOptions = {}): Promise<string[]> =>
   warc11Issues(await reportFor({ warcRevisits: [revisit], ...extra }, profile))
@@ -37,7 +40,6 @@ const found = async (revisit: WarcRevisitSpec, profile: RuleProfile = "spec", ex
 describe("warc/revisit", () => {
   it("2 つの profile の正しい形には鳴らない", async () => {
     expect(await found(IDENTICAL)).toEqual([]);
-    expect(await found({ ...IDENTICAL, block: HEADERS_ONLY, truncated: "length" })).toEqual([]);
     expect(await found(NOT_MODIFIED)).toEqual([]);
     expect(await found({ ...NOT_MODIFIED, block: "HTTP/1.1 304 Not Modified\r\n\r\n" })).toEqual([]);
   });
@@ -49,17 +51,29 @@ describe("warc/revisit", () => {
   });
 
   it("identical-payload-digest で block を残すなら WARC-Truncated: length", async () => {
-    expect(await found({ ...IDENTICAL, block: HEADERS_ONLY })).toEqual(["warning truncated-missing -"]);
-    expect(await found({ ...IDENTICAL, block: HEADERS_ONLY, truncated: "time" })).toEqual(["warning truncated-not-length time"]);
+    expect(await found({ ...IDENTICAL_BARE, block: HEADERS_ONLY })).toEqual(["warning truncated-missing -"]);
+    expect(await found({ ...IDENTICAL, truncated: "time" })).toEqual(["warning truncated-not-length time"]);
   });
 
   it("shall に反するものは browserhive で error、lenient で info", async () => {
-    expect(await found({ ...IDENTICAL, block: HEADERS_ONLY }, "browserhive")).toEqual(["error truncated-missing -"]);
-    expect(await found({ ...IDENTICAL, block: HEADERS_ONLY }, "lenient")).toEqual(["info truncated-missing -"]);
+    expect(await found({ ...IDENTICAL_BARE, block: HEADERS_ONLY }, "browserhive")).toEqual(["error truncated-missing -"]);
+    expect(await found({ ...IDENTICAL_BARE, block: HEADERS_ONLY }, "lenient")).toEqual(["info truncated-missing -"]);
+  });
+
+  it("http(s) の identical-payload-digest の block が空なら、見出しを残す勧めを info で告げる（browserhive で warning）", async () => {
+    expect(await found(IDENTICAL_BARE)).toEqual(["info headers-not-kept -"]);
+    expect(await found(IDENTICAL_BARE, "browserhive")).toEqual(["warning headers-not-kept -"]);
+    expect(firedWarc11Rules(await reportFor({ warcRevisits: [IDENTICAL_BARE] }))).toEqual([RULE]);
+  });
+
+  it("見出しの無い scheme の revisit と、server-not-modified の空の block には言わない", async () => {
+    const urn = "urn:x-test:a";
+    expect(await found({ ...IDENTICAL_BARE, uri: urn, refersToTargetUri: urn })).toEqual([]);
+    expect(await found(NOT_MODIFIED)).toEqual([]);
   });
 
   it("勧めの欄が無ければ、足りない欄を並べて info（browserhive で warning）", async () => {
-    const bare: WarcRevisitSpec = { uri: URI, payloadDigest: IDENTICAL.payloadDigest ?? "" };
+    const bare: WarcRevisitSpec = { uri: URI, payloadDigest: IDENTICAL.payloadDigest ?? "", block: HEADERS_ONLY, truncated: "length" };
     expect(await found(bare)).toEqual(["info recommended-missing WARC-Refers-To, WARC-Refers-To-Target-URI, WARC-Refers-To-Date"]);
     expect(await found({ uri: URI, profile: REVISIT_PROFILE_SERVER_NOT_MODIFIED }, "browserhive")).toEqual([
       "warning recommended-missing WARC-Refers-To, WARC-Refers-To-Date",

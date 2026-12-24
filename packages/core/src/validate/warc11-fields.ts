@@ -15,7 +15,7 @@
  *
  * 「payload の定義が無い記録」: §6 で payload を定義しているのは response（entity-body）・
  * resource と conversion（block）・revisit（元の payload）だけで、warcinfo と metadata には無い。
- * §5.9 と §5.18 は well-defined payload の無い記録に `WARC-Payload-Digest` と
+ * §5.9 と §5.19 は well-defined payload の無い記録に `WARC-Payload-Digest` と
  * `WARC-Identified-Payload-Type` を書くことを禁じるので、この 2 type では「禁止」に置く。
  *
  * 出典は注釈つき WARC 1.1 の各欄の節（アンカーは見出しの id）。本文は写さない。
@@ -51,7 +51,7 @@ export const REVISIT_PROFILE_IDENTICAL_PAYLOAD_DIGEST =
 export const REVISIT_PROFILE_SERVER_NOT_MODIFIED =
   "http://netpreserve.org/warc/1.1/revisit/server-not-modified";
 
-/** §5.13 の reason-token。他は拡張。 */
+/** §5.15 の reason-token。他は拡張。 */
 export const TRUNCATED_REASONS = ["length", "time", "disconnect", "unspecified"] as const;
 
 /**
@@ -132,7 +132,7 @@ export const WARC11_FIELDS: readonly WarcFieldSpec[] = [
   { name: "WARC-Warcinfo-ID", anchor: "warc-warcinfo-id", value: "record-id", forbiddenOn: ["warcinfo"] },
   { name: "WARC-Filename", anchor: "warc-filename", value: "text", forbiddenOn: except("warcinfo") },
   { name: "WARC-Profile", anchor: "warc-profile", value: "uri", mandatoryOn: ["revisit"], undefinedOn: except("revisit") },
-  // payload の定義が無い記録には書かない（§5.18）。
+  // payload の定義が無い記録には書かない（§5.19）。
   { name: "WARC-Identified-Payload-Type", anchor: "warc-identified-payload-type", value: "media-type", forbiddenOn: ["warcinfo", "metadata"] },
   // 分割の先頭でも必須（値 "1"）だが、先頭かどうかは列を見ないと分からないので `warc/segmentation` が見る。
   { name: "WARC-Segment-Number", anchor: "warc-segment-number", value: "digits", mandatoryOn: ["continuation"] },

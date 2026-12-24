@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { sha256Base32 } from "../src/wacz/digest.js";
+import { sha256Base32, toBase32 } from "../src/wacz/digest.js";
 import type { FixtureOptions } from "./fixtures/generator.js";
 import { rawRecord, reportFor } from "./fixtures/warc11.js";
 
@@ -103,5 +103,36 @@ describe("warc/payload-digest が読む digest の書き方", () => {
     const issue = report.issues.find((i) => i.rule === RULE);
     expect(issue?.messageKey).toBe(`${RULE}.mismatch`);
     expect((issue?.details as { actual?: string } | undefined)?.actual).toBe(`sha256:${hex}`);
+  });
+});
+
+describe("warc/payload-digest が照らす algorithm", () => {
+  const BODY = "<p>ok</p>";
+  const withDigests = (digests: readonly string[]): FixtureOptions => ({
+    warcResponses: digests.map((_, i) => ({ uri: `https://site.test/${String(i)}`, mime: "text/html", body: BODY })),
+    // 記録は warcinfo・応答の順に積む。応答の i 番目は index 1 + i。
+    warcRecordPatches: digests.map((digest, i) => ({ index: 1 + i, set: { "WARC-Payload-Digest": digest } })),
+  });
+  const of = (algorithm: string, encoding: "hex" | "base32"): string => {
+    const digest = createHash(algorithm).update(BODY).digest();
+    return encoding === "hex" ? digest.toString("hex") : toBase32(digest);
+  };
+
+  it("sha1・md5・sha512 も照らす（Webrecorder は sha1 の Base32 で書く）。合えば何も言わない", async () => {
+    const good = [`sha1:${of("sha1", "base32")}`, `md5:${of("md5", "hex")}`, `sha512:${of("sha512", "hex")}`, `SHA-1:${of("sha1", "base32")}`];
+    expect(await digestIssues(withDigests(good))).toEqual([]);
+  });
+
+  it("sha1 の値が違えば mismatch（v0.57.0 までは照らさずに info だった）", async () => {
+    expect(await digestIssues(withDigests([`sha1:${"A".repeat(32)}`]))).toEqual(["mismatch"]);
+  });
+
+  it("計算できない algorithm だけを unverified-algorithm の info で告げ、同じ本では 4 件に丸める", async () => {
+    const report = await reportFor(withDigests(Array.from({ length: 5 }, () => "blake3:abcd")));
+    const issues = report.issues.filter((i) => i.rule === RULE);
+    expect(issues.map((i) => [i.severity, i.messageKey, i.params?.["algo"]])).toEqual(
+      Array.from({ length: 4 }, () => ["info", `${RULE}.unverified-algorithm`, "blake3"]),
+    );
+    expect(issues.at(-1)?.params?.["more"]).toBe(1);
   });
 });

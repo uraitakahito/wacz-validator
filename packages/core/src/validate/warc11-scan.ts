@@ -4,7 +4,9 @@
  * 7 本の rule は同じ記録を見る。engine は rule を並べて走らせ（`Promise.all`）、
  * `WaczReader.readEntry` は呼ぶたびに entry を展開し直す（HTTP なら取り直す）ので、rule ごとに
  * 読むと同じ本を 7 回展開することになる。ここで reader ごとに 1 度だけ読み、記録の見出しと
- * 構造の診断だけを覚える。block の中身は持たない（どの rule も長さしか使わない）。warcinfo だけは、
+ * 構造の診断だけを覚える。block の中身は持たない（どの rule も長さしか使わない）。`WARC-Block-Digest` は
+ * 読んだ時に block と照らし、結果だけを持つ（`warc/block-digest` が読む）。response・request は、HTTP の見出しの
+ * 要約（状態・方法・長さの欄）だけを持つ（`warc/truncated` が読む）。warcinfo だけは、
  * 本文を欄に読んだ結果（文字列）を持つ（報告の `warcinfo` の欄のため。`describe/warcinfo.ts`）。
  * 本文の Buffer は展開した本全体を指すので、持つと本を丸ごと抱えることになる。
  *
@@ -16,8 +18,10 @@
 import type { WaczReader } from "../wacz/reader.js";
 import type { WarcHeader } from "../wacz/warc-header.js";
 import { iterateWarcMembers } from "../wacz/warc-iter.js";
+import { checkLabelledDigest, type DigestVerdict } from "../wacz/digest.js";
 import { parseWarcFieldsBody, type NamedFields } from "../wacz/named-fields.js";
 import { inspectWarcRecords, type InspectedWarcRecord, type WarcStructureProblem } from "../wacz/warc-records.js";
+import { stripAngleBrackets } from "./warc11-values.js";
 
 export interface ScannedRecord {
   /** `archive/` の中の本の名（ZIP の entry 名）。 */
@@ -40,6 +44,27 @@ export interface ScannedRecord {
    * 本文が {@link WARCINFO_FIELDS_MAX} 以下の warcinfo だけが持つ。
    */
   warcinfoFields?: NamedFields;
+  /**
+   * `WARC-Block-Digest`（繰り返されていれば最後の値）を block と照らした結果。構造が健全で、欄の在る
+   * 記録だけが持つ。block の bytes は持たない。
+   */
+  blockDigest?: { declared: string; verdict: DigestVerdict };
+  /** response・request の block の HTTP の見出しの要約。構造が健全で、見出しの終わり（CRLF CRLF）が在る記録だけ。 */
+  http?: HttpSummary;
+}
+
+/** HTTP のメッセージの見出しの要約。同じ名の欄が 2 つあれば後ろの値（`getHeader` と同じ）。 */
+export interface HttpSummary {
+  /** 応答の状態（`HTTP/1.1 200 OK` の 200）。読めなければ無い。 */
+  status?: number;
+  /** 要求の方法（`GET / HTTP/1.1` の GET）。読めなければ無い。 */
+  method?: string;
+  /** `Content-Length` の値。無い・数でなければ無い。 */
+  contentLength?: number;
+  transferEncoding: boolean;
+  contentEncoding: boolean;
+  /** 見出しの後の本文の長さ（バイト）。 */
+  bodyLength: number;
 }
 
 export interface ScannedFile {
@@ -67,12 +92,51 @@ const warcinfoFieldsOf = (one: InspectedWarcRecord): NamedFields | undefined => 
   return parseWarcFieldsBody(one.record.body);
 };
 
+const blockDigestOf = (one: InspectedWarcRecord): ScannedRecord["blockDigest"] => {
+  if (!one.sound || one.record === null) return undefined;
+  const declared = lastHeader(one, "warc-block-digest");
+  if (declared === undefined) return undefined;
+  return { declared, verdict: checkLabelledDigest(declared, one.record.body) };
+};
+
+/** 見出しを読むのは、block の頭からこの大きさまで。 */
+const HTTP_HEAD_MAX = 64 * 1024;
+const HEAD_END = Buffer.from("\r\n\r\n");
+
+const httpSummaryOf = (one: InspectedWarcRecord): HttpSummary | undefined => {
+  if (!one.sound || one.record === null) return undefined;
+  const type = lastHeader(one, "warc-type")?.toLowerCase();
+  if (type !== "response" && type !== "request") return undefined;
+  const body = one.record.body;
+  const end = body.subarray(0, HTTP_HEAD_MAX).indexOf(HEAD_END);
+  if (end === -1) return undefined;
+  const [first = "", ...lines] = body.subarray(0, end).toString("latin1").split("\r\n");
+  const fields = new Map<string, string>();
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon > 0) fields.set(line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim());
+  }
+  const status = /^HTTP\/\d(?:\.\d)? (\d{3})(?: |$)/.exec(first)?.[1];
+  const method = /^([!#$%&'*+.^_`|~0-9A-Za-z-]+) \S+ HTTP\/\d(?:\.\d)?$/.exec(first)?.[1];
+  const length = fields.get("content-length");
+  return {
+    ...(status !== undefined && { status: Number(status) }),
+    ...(method !== undefined && { method }),
+    ...(length !== undefined && /^\d+$/.test(length) && { contentLength: Number(length) }),
+    transferEncoding: fields.has("transfer-encoding"),
+    contentEncoding: fields.has("content-encoding"),
+    bodyLength: body.length - end - HEAD_END.length,
+  };
+};
+
 /** 1 冊の本を記録に区切って検める。試験から直接呼ぶために export する。 */
 export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
   const records: ScannedRecord[] = [];
   const add = (raw: Buffer, base: number | undefined): void => {
     for (const one of inspectWarcRecords(raw)) {
       const warcinfoFields = warcinfoFieldsOf(one);
+      const blockDigest = blockDigestOf(one);
+      const http = httpSummaryOf(one);
       records.push({
         entry,
         index: records.length + 1,
@@ -83,6 +147,8 @@ export const scanWarcFile = (entry: string, buf: Buffer): ScannedRecord[] => {
         problems: one.problems,
         sound: one.sound,
         ...(warcinfoFields !== undefined && { warcinfoFields }),
+        ...(blockDigest !== undefined && { blockDigest }),
+        ...(http !== undefined && { http }),
       });
     }
   };
@@ -130,3 +196,33 @@ export const recordType = (record: ScannedRecord): string | undefined => fieldVa
 
 /** message に載せる値。長い値は切る（URI や壊れた行がそのまま報告を埋めないように）。 */
 export const shown = (value: string): string => (value.length > 80 ? `${value.slice(0, 77)}...` : value);
+
+/**
+ * 構造の健全な記録を `WARC-Record-ID`（`<>` を外した物）で引く表。同じ ID の記録がいくつもあれば、読んだ順に
+ * みな並べる（重なりは `warc/record-relations` が言う）。
+ */
+export const recordsById = (files: readonly ScannedFile[]): Map<string, ScannedRecord[]> => {
+  const byId = new Map<string, ScannedRecord[]>();
+  for (const file of files) {
+    for (const record of file.records) {
+      if (!record.sound) continue;
+      const id = fieldValue(record, "WARC-Record-ID");
+      if (id === undefined) continue;
+      const key = stripAngleBrackets(id);
+      // 今の配列に足す（写し直すと、同じ ID の記録が多い本で 2 乗に重くなる。重なりは duplicate-id が見つけたい物）。
+      const list = byId.get(key);
+      if (list === undefined) byId.set(key, [record]);
+      else list.push(record);
+    }
+  }
+  return byId;
+};
+
+/** 記録の `WARC-Concurrent-To` の指す ID（`<>` を外した物）。 */
+export const concurrentIds = (record: ScannedRecord): string[] => fieldValues(record, "WARC-Concurrent-To").map(stripAngleBrackets);
+
+/** 記録の ID（`<>` を外した物）。無ければ `undefined`。 */
+export const recordId = (record: ScannedRecord): string | undefined => {
+  const id = fieldValue(record, "WARC-Record-ID");
+  return id === undefined ? undefined : stripAngleBrackets(id);
+};

@@ -15,7 +15,7 @@ const RULE = "warc/fields-by-type";
 const URI = "https://site.test/a";
 const RESPONSE = { uri: URI, mime: "text/html", body: "<p>a</p>" };
 const RECORD_ID = "<urn:uuid:00000000-0000-0000-0000-000000000999>";
-const DIGEST = "sha256:AKHYCAGIN35Z6VJCEI6PWPKOKV244246G6CMPBDKI4MEL7CU54NQ";
+const DIGEST = "sha256:abababababababababababababababababababababababababababababababab";
 
 const found = async (options: FixtureOptions, profile: RuleProfile = "spec"): Promise<string[]> =>
   warc11Issues(await reportFor(options, profile))

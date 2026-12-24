@@ -84,3 +84,24 @@ describe("warc/field-values", () => {
     expect(firedWarc11Rules(report)).toEqual(["warc/record-structure"]);
   });
 });
+
+describe("warc/field-values の等級の例外（CAPTURE-10）", () => {
+  const all = async (options: FixtureOptions): Promise<string[]> =>
+    Promise.all((["spec", "browserhive", "lenient"] as const).map(async (profile) => (await found(options, profile)).join("; ")));
+
+  it("RFC 3986 の外の字の Target-URI は shall だが browserhive では info（BrowserHive はブラウザの URL のまま書く。CAPTURE-589）", async () => {
+    const options = onResponse({ "WARC-Target-URI": "https://fonts.googleapis.com/css?family=Roboto|Open+Sans" });
+    expect(await all(options)).toEqual([
+      "warning uri-not-rfc3986 WARC-Target-URI",
+      "info uri-not-rfc3986 WARC-Target-URI",
+      "info uri-not-rfc3986 WARC-Target-URI",
+    ]);
+  });
+
+  it("digest の書き方と互換の label の勧めは、browserhive でも info（browserhive/digest-form が言う）", async () => {
+    const base32 = onResponse({ "WARC-Payload-Digest": "sha256:AKHYCAGIN35Z6VJCEI6PWPKOKV244246G6CMPBDKI4MEL7CU54NQ" });
+    expect(await all(base32)).toEqual(Array.from({ length: 3 }, () => "info digest-encoding WARC-Payload-Digest"));
+    const compat = onResponse({ "WARC-Block-Digest": `sha-256:${"ab".repeat(32)}` });
+    expect(await all(compat)).toEqual(Array.from({ length: 3 }, () => "info digest-compat-label WARC-Block-Digest"));
+  });
+});

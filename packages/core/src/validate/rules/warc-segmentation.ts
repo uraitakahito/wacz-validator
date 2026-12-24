@@ -6,11 +6,14 @@
  * 指す continuation の記録でできる。WACZ の中の全部の本を跨いで組む（列は本を跨いでよい）:
  *
  *   - 先頭の記録の Segment-Number は "1"（shall）。Origin-ID の指す先は continuation でない（shall）
- *   - continuation の番号は 2 から 1 ずつ増える（shall。§5.19 の「increasing by 1」）
+ *   - continuation の番号は 2 から 1 ずつ増える（shall。§5.20 の「increasing by 1」）
  *   - 列の全部の記録の Target-URI が同じ（shall）
  *   - 最後の continuation に Segment-Total-Length が在り（shall）、それ以外の continuation には無い
  *     （shall not）。列が全部揃っていれば、値は block の長さの合計と同じ
  *   - 先頭以外の記録には、分割の続きに要る欄の他の任意の欄を載せない（should）
+ *   - 先頭の記録は新しい本に置き、同じ本の中で先頭の記録の前に在るのは warcinfo だけ（shall。「the origin
+ *     segment shall be placed in a new WARC file, preceded only by a 'warcinfo' record (if any)」）
+ *   - warcinfo・request・metadata・revisit は分割しない（not recommended）
  *
  * 列の一部が WACZ の外に在ることもある（分割は本を跨ぐ）。先頭が見つからない continuation と、
  * continuation の見つからない先頭は、違反と言わず `info` で告げ、数の照らし合わせはしない。
@@ -41,7 +44,9 @@ type Kind =
   | "total-length-mismatch"
   | "origin-not-found"
   | "no-continuation"
-  | "extra-fields";
+  | "extra-fields"
+  | "origin-not-first"
+  | "type-not-recommended";
 
 /** shall に反するもの。それ以外は勧めか告げるだけ。 */
 const MUST: ReadonlySet<Kind> = new Set([
@@ -52,7 +57,11 @@ const MUST: ReadonlySet<Kind> = new Set([
   "total-length-missing",
   "total-length-not-last",
   "total-length-mismatch",
+  "origin-not-first",
 ]);
+
+/** 分割を勧めない type（§7）。 */
+const NOT_RECOMMENDED: ReadonlySet<string> = new Set(["warcinfo", "request", "metadata", "revisit"]);
 
 /** continuation が持ってよい欄。分割の続きに要るものと、block を確かめる欄（§7 は各 segment の Block-Digest を認める）。 */
 const CONTINUATION_FIELDS: ReadonlySet<string> = new Set([
@@ -154,6 +163,8 @@ export const warcSegmentationRule: ValidationRule = {
         "warc/segmentation.total-length-not-last": "error",
         "warc/segmentation.total-length-mismatch": "error",
         "warc/segmentation.extra-fields": "warning",
+        "warc/segmentation.origin-not-first": "error",
+        "warc/segmentation.type-not-recommended": "warning",
       },
       lenient: {
         "warc/segmentation.origin-number": "info",
@@ -163,12 +174,15 @@ export const warcSegmentationRule: ValidationRule = {
         "warc/segmentation.total-length-missing": "info",
         "warc/segmentation.total-length-not-last": "info",
         "warc/segmentation.total-length-mismatch": "info",
+        "warc/segmentation.origin-not-first": "info",
       },
     },
   },
   run: async (wacz) => {
     const bucket = new WarcIssueBucket();
-    const records = (await scanWarcFiles(wacz)).flatMap((file) => file.records).filter((record) => record.sound);
+    const files = await scanWarcFiles(wacz);
+    const records = files.flatMap((file) => file.records).filter((record) => record.sound);
+    const fileOf = new Map(files.map((file) => [file.entry, file.records]));
 
     const byId = new Map<string, ScannedRecord>();
     for (const record of records) {
@@ -190,7 +204,9 @@ export const warcSegmentationRule: ValidationRule = {
       if (extras.length > 0) report(bucket, record, "extra-fields", { fields: extras.join(", ") });
       const origin = idOf(record, "WARC-Segment-Origin-ID");
       if (origin === undefined) continue;
-      series.set(origin, [...(series.get(origin) ?? []), record]);
+      const list = series.get(origin);
+      if (list === undefined) series.set(origin, [record]);
+      else list.push(record);
     }
 
     // 番号を持つ continuation 以外の記録は、列の先頭。番号が数でなければ `warc/field-values` が言う。
@@ -199,6 +215,12 @@ export const warcSegmentationRule: ValidationRule = {
       const n = fieldValue(record, "WARC-Segment-Number");
       if (n === undefined || !DIGITS.test(n)) continue;
       if (n !== "1") report(bucket, record, "origin-number", { found: shown(n) });
+      const type = recordType(record) ?? "";
+      if (NOT_RECOMMENDED.has(type)) report(bucket, record, "type-not-recommended", { type });
+      // 同じ本の中で前に在る記録。構造の崩れた記録は type を信じられないので数えない。
+      const before = (fileOf.get(record.entry) ?? []).slice(0, record.index - 1);
+      const other = before.find((prior) => prior.sound && recordType(prior) !== "warcinfo");
+      if (other !== undefined) report(bucket, record, "origin-not-first", { before: String(other.index) });
       const id = idOf(record, "WARC-Record-ID");
       if (id === undefined || !series.has(id)) report(bucket, record, "no-continuation");
     }

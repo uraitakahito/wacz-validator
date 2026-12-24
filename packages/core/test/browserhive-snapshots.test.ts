@@ -18,7 +18,7 @@ import type { ProfileSelector } from "@wacz-validator/contract";
 import { parseReportSource, type Issue, type IssueLocation, type Report } from "../src/validate/domain.js";
 import { runValidation } from "../src/validate/engine.js";
 import { DEFAULT_RULES } from "../src/validate/rules/index.js";
-import { sha256Base32 } from "../src/wacz/digest.js";
+import { sha256Hex } from "../src/wacz/digest.js";
 import { fileTransport } from "../src/wacz/transport.js";
 import { WaczReader } from "../src/wacz/reader.js";
 import {
@@ -621,7 +621,7 @@ describe("browserhive/snapshots", () => {
     const withBlockDigests = (): FixtureOptions["warcRecordPatches"] =>
       [A, B].map((shot, i) => {
         const body = Buffer.from(`${Object.entries(fieldsOf(shot)).map(([k, v]) => `${k}: ${v}`).join("\r\n")}\r\n`, "utf-8");
-        return { index: 3 + i, set: { "WARC-Block-Digest": sha256Base32(body) } };
+        return { index: 3 + i, set: { "WARC-Block-Digest": sha256Hex(body) } };
       });
 
     it("写しの resource と metadata は、どの WARC 1.1 の rule も鳴らさない（browserhive の profile）", async () => {
@@ -640,7 +640,7 @@ describe("browserhive/snapshots", () => {
 
     it("metadata に WARC-Payload-Digest を書けば、warc/fields-by-type が言う（metadata には payload が無い）", async () => {
       const { report } = await reportOf(
-        archive({ warcRecordPatches: [{ index: 3, set: { "WARC-Payload-Digest": sha256Base32(Buffer.from("x")) } }] }),
+        archive({ warcRecordPatches: [{ index: 3, set: { "WARC-Payload-Digest": sha256Hex(Buffer.from("x")) } }] }),
       );
       expect(firedWarc11Rules(report)).toEqual(["warc/fields-by-type"]);
     });

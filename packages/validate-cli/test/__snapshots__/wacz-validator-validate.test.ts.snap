@@ -11,7 +11,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "issues": [],
       "path": "archive/data.warc.gz",
       "present": true,
-      "uncompressedSize": 251,
+      "uncompressedSize": 250,
     },
     {
       "compressionMethod": 8,
@@ -26,7 +26,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       ],
       "path": "indexes/index.cdxj.gz",
       "present": true,
-      "uncompressedSize": 151,
+      "uncompressedSize": 152,
     },
     {
       "compressionMethod": 8,
@@ -508,7 +508,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them",
+      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them. Recommended fields too: WARC-IP-Address on HTTP requests and responses, WARC-Refers-To on conversions",
       "descriptionKey": "warc/mandatory-fields.desc",
       "docs": [
         {
@@ -518,6 +518,14 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         {
           "label": "WARC 1.1 §WARC-Target-URI",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-target-uri",
+        },
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §conversion",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#conversion",
         },
       ],
       "outcome": "passed",
@@ -570,7 +578,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo",
+      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo. dns: resources are text/dns (shall)",
       "descriptionKey": "warc/content-type.desc",
       "docs": [
         {
@@ -580,6 +588,10 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         {
           "label": "WARC 1.1 §response",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §resource 'dns' scheme",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#dns-scheme",
         },
         {
           "label": "WARC 1.1 §warcinfo",
@@ -596,7 +608,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, and the recommended WARC-Refers-To fields",
+      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, the recommended WARC-Refers-To fields, and the response headers kept on HTTP revisits",
       "descriptionKey": "warc/revisit.desc",
       "docs": [
         {
@@ -622,7 +634,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "Segmented records form a proper series: an origin numbered 1, continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
+      "description": "Segmented records form a proper series: an origin numbered 1 at the head of a new file (after a warcinfo), continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
       "descriptionKey": "warc/segmentation.desc",
       "docs": [
         {
@@ -636,6 +648,54 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       ],
       "outcome": "passed",
       "rule": "warc/segmentation",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Records relate to each other as WARC 1.1 says: no two share a WARC-Record-ID, records joined by WARC-Concurrent-To share a WARC-Date, and a revisit's WARC-Refers-To-Target-URI and WARC-Refers-To-Date match the record it refers to",
+      "descriptionKey": "warc/record-relations.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Record-ID",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-record-id-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Date",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-date-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §Profile: Identical Payload Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#profile-identical-payload-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/record-relations",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Truncated HTTP responses say so with WARC-Truncated: responses whose body is shorter than their HTTP Content-Length (except responses without a body, encoded responses, segmented records and answers to HEAD)",
+      "descriptionKey": "warc/truncated.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Truncated",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-truncated",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/truncated",
     },
     {
       "conformance": "MUST",
@@ -680,7 +740,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records' WARC-Payload-Digest must match a fresh sha256 of the payload",
+      "description": "WARC records' WARC-Payload-Digest must match a fresh digest of the payload (sha256, sha1, md5 and the other algorithms that can be computed)",
       "descriptionKey": "warc/payload-digest.desc",
       "docs": [
         {
@@ -690,6 +750,24 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       ],
       "outcome": "passed",
       "rule": "warc/payload-digest",
+    },
+    {
+      "conformance": "SHOULD",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "WARC records' WARC-Block-Digest matches a fresh digest of the whole block (sha256, sha1, md5 and the other algorithms that can be computed)",
+      "descriptionKey": "warc/block-digest.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Block-Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-block-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/block-digest",
     },
     {
       "conformance": "MAY",
@@ -1214,7 +1292,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
+      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest and warc/block-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
       "descriptionKey": "browserhive/digest-form.desc",
       "docs": [
         {
@@ -1396,14 +1474,14 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
   },
   "stats": {
     "hosts": [],
-    "warcArchiveBytes": 251,
+    "warcArchiveBytes": 250,
     "warcRecordCount": 1,
   },
   "summary": {
     "durationMs": 0,
     "failed": 1,
     "info": 0,
-    "passed": 28,
+    "passed": 31,
     "warnings": 1,
   },
   "validatorVersion": "<version>",
@@ -1440,7 +1518,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "issues": [],
       "path": "archive/data.warc.gz",
       "present": true,
-      "uncompressedSize": 251,
+      "uncompressedSize": 250,
     },
     {
       "compressionMethod": 8,
@@ -1918,7 +1996,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them",
+      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them. Recommended fields too: WARC-IP-Address on HTTP requests and responses, WARC-Refers-To on conversions",
       "descriptionKey": "warc/mandatory-fields.desc",
       "docs": [
         {
@@ -1928,6 +2006,14 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         {
           "label": "WARC 1.1 §WARC-Target-URI",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-target-uri",
+        },
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §conversion",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#conversion",
         },
       ],
       "outcome": "passed",
@@ -1980,7 +2066,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo",
+      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo. dns: resources are text/dns (shall)",
       "descriptionKey": "warc/content-type.desc",
       "docs": [
         {
@@ -1990,6 +2076,10 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         {
           "label": "WARC 1.1 §response",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §resource 'dns' scheme",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#dns-scheme",
         },
         {
           "label": "WARC 1.1 §warcinfo",
@@ -2006,7 +2096,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, and the recommended WARC-Refers-To fields",
+      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, the recommended WARC-Refers-To fields, and the response headers kept on HTTP revisits",
       "descriptionKey": "warc/revisit.desc",
       "docs": [
         {
@@ -2032,7 +2122,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "Segmented records form a proper series: an origin numbered 1, continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
+      "description": "Segmented records form a proper series: an origin numbered 1 at the head of a new file (after a warcinfo), continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
       "descriptionKey": "warc/segmentation.desc",
       "docs": [
         {
@@ -2046,6 +2136,54 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       ],
       "outcome": "passed",
       "rule": "warc/segmentation",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Records relate to each other as WARC 1.1 says: no two share a WARC-Record-ID, records joined by WARC-Concurrent-To share a WARC-Date, and a revisit's WARC-Refers-To-Target-URI and WARC-Refers-To-Date match the record it refers to",
+      "descriptionKey": "warc/record-relations.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Record-ID",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-record-id-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Date",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-date-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §Profile: Identical Payload Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#profile-identical-payload-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/record-relations",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Truncated HTTP responses say so with WARC-Truncated: responses whose body is shorter than their HTTP Content-Length (except responses without a body, encoded responses, segmented records and answers to HEAD)",
+      "descriptionKey": "warc/truncated.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Truncated",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-truncated",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/truncated",
     },
     {
       "conformance": "MUST",
@@ -2090,7 +2228,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records' WARC-Payload-Digest must match a fresh sha256 of the payload",
+      "description": "WARC records' WARC-Payload-Digest must match a fresh digest of the payload (sha256, sha1, md5 and the other algorithms that can be computed)",
       "descriptionKey": "warc/payload-digest.desc",
       "docs": [
         {
@@ -2100,6 +2238,24 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       ],
       "outcome": "passed",
       "rule": "warc/payload-digest",
+    },
+    {
+      "conformance": "SHOULD",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "WARC records' WARC-Block-Digest matches a fresh digest of the whole block (sha256, sha1, md5 and the other algorithms that can be computed)",
+      "descriptionKey": "warc/block-digest.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Block-Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-block-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/block-digest",
     },
     {
       "conformance": "MAY",
@@ -2624,7 +2780,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
+      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest and warc/block-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
       "descriptionKey": "browserhive/digest-form.desc",
       "docs": [
         {
@@ -2808,14 +2964,14 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
     "hosts": [
       "site.test",
     ],
-    "warcArchiveBytes": 251,
+    "warcArchiveBytes": 250,
     "warcRecordCount": 1,
   },
   "summary": {
     "durationMs": 0,
     "failed": 1,
     "info": 0,
-    "passed": 28,
+    "passed": 31,
     "warnings": 0,
   },
   "validatorVersion": "<version>",
@@ -2852,7 +3008,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       "issues": [],
       "path": "archive/data.warc.gz",
       "present": true,
-      "uncompressedSize": 251,
+      "uncompressedSize": 250,
     },
     {
       "compressionMethod": 8,
@@ -3298,7 +3454,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them",
+      "description": "WARC records carry the fields WARC 1.1 makes mandatory: WARC-Record-ID, WARC-Date and WARC-Type on every record, and WARC-Target-URI, WARC-Profile and the segment fields where the record type needs them. Recommended fields too: WARC-IP-Address on HTTP requests and responses, WARC-Refers-To on conversions",
       "descriptionKey": "warc/mandatory-fields.desc",
       "docs": [
         {
@@ -3308,6 +3464,14 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         {
           "label": "WARC 1.1 §WARC-Target-URI",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-target-uri",
+        },
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §conversion",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#conversion",
         },
       ],
       "outcome": "passed",
@@ -3360,7 +3524,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo",
+      "description": "WARC records carry the Content-Type WARC 1.1 recommends: one on every non-empty block, application/http on HTTP requests and responses, application/warc-fields on warcinfo. dns: resources are text/dns (shall)",
       "descriptionKey": "warc/content-type.desc",
       "docs": [
         {
@@ -3370,6 +3534,10 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         {
           "label": "WARC 1.1 §response",
           "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §resource 'dns' scheme",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#dns-scheme",
         },
         {
           "label": "WARC 1.1 §warcinfo",
@@ -3386,7 +3554,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, and the recommended WARC-Refers-To fields",
+      "description": "revisit records follow their WARC-Profile: one of the two WARC 1.1 profiles, a WARC-Payload-Digest and WARC-Truncated: length for identical-payload-digest, the recommended WARC-Refers-To fields, and the response headers kept on HTTP revisits",
       "descriptionKey": "warc/revisit.desc",
       "docs": [
         {
@@ -3412,7 +3580,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "Segmented records form a proper series: an origin numbered 1, continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
+      "description": "Segmented records form a proper series: an origin numbered 1 at the head of a new file (after a warcinfo), continuations numbered from 2 without gaps, one target URI, and a WARC-Segment-Total-Length on the last continuation that matches the blocks",
       "descriptionKey": "warc/segmentation.desc",
       "docs": [
         {
@@ -3426,6 +3594,54 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       ],
       "outcome": "passed",
       "rule": "warc/segmentation",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Records relate to each other as WARC 1.1 says: no two share a WARC-Record-ID, records joined by WARC-Concurrent-To share a WARC-Date, and a revisit's WARC-Refers-To-Target-URI and WARC-Refers-To-Date match the record it refers to",
+      "descriptionKey": "warc/record-relations.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Record-ID",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-record-id-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Date",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-date-mandatory",
+        },
+        {
+          "label": "WARC 1.1 §Profile: Identical Payload Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#profile-identical-payload-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/record-relations",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "Truncated HTTP responses say so with WARC-Truncated: responses whose body is shorter than their HTTP Content-Length (except responses without a body, encoded responses, segmented records and answers to HEAD)",
+      "descriptionKey": "warc/truncated.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §response 'http' and 'https' schemes",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#http-and-https-schemes",
+        },
+        {
+          "label": "WARC 1.1 §WARC-Truncated",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-truncated",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/truncated",
     },
     {
       "conformance": "MUST",
@@ -3470,7 +3686,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "WARC records' WARC-Payload-Digest must match a fresh sha256 of the payload",
+      "description": "WARC records' WARC-Payload-Digest must match a fresh digest of the payload (sha256, sha1, md5 and the other algorithms that can be computed)",
       "descriptionKey": "warc/payload-digest.desc",
       "docs": [
         {
@@ -3480,6 +3696,24 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       ],
       "outcome": "passed",
       "rule": "warc/payload-digest",
+    },
+    {
+      "conformance": "SHOULD",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "WARC records' WARC-Block-Digest matches a fresh digest of the whole block (sha256, sha1, md5 and the other algorithms that can be computed)",
+      "descriptionKey": "warc/block-digest.desc",
+      "docs": [
+        {
+          "label": "WARC 1.1 §WARC-Block-Digest",
+          "url": "https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#warc-block-digest",
+        },
+      ],
+      "outcome": "passed",
+      "rule": "warc/block-digest",
     },
     {
       "conformance": "MAY",
@@ -4004,7 +4238,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
-      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
+      "description": "browserhive: in every WARC file whose first warcinfo declares BrowserHive WARC Profile 1.9.0 or later, the value of every WARC-Block-Digest and WARC-Payload-Digest field is sha256: followed by the SHA-256 digest as 64 lowercase hexadecimal digits. Whether the value matches the bytes is left to warc/payload-digest and warc/block-digest. Files that declare 1.8.0 or earlier, which wrote unpadded base32, are not checked.",
       "descriptionKey": "browserhive/digest-form.desc",
       "docs": [
         {
@@ -4188,14 +4422,14 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
     "hosts": [
       "site.test",
     ],
-    "warcArchiveBytes": 251,
+    "warcArchiveBytes": 250,
     "warcRecordCount": 1,
   },
   "summary": {
     "durationMs": 0,
     "failed": 0,
     "info": 0,
-    "passed": 29,
+    "passed": 32,
     "warnings": 0,
   },
   "validatorVersion": "<version>",

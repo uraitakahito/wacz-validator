@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { RuleProfile } from "../src/validate/domain.js";
 import type { FixtureOptions } from "./fixtures/generator.js";
-import { firedWarc11Rules, reportFor, warc11Issues } from "./fixtures/warc11.js";
+import { firedWarc11Rules, rawRecord, reportFor, warc11Issues } from "./fixtures/warc11.js";
 
 const RULE = "warc/content-type";
 const URI = "https://site.test/a";
@@ -62,5 +62,43 @@ describe("warc/content-type", () => {
 
   it("値が media type の形でなければ、ここでは見ない（warc/field-values が言う）", async () => {
     expect(firedWarc11Rules(await reportFor(patched(1, { "Content-Type": "html" })))).toEqual(["warc/field-values"]);
+  });
+});
+
+describe("warc/content-type の dns: の resource", () => {
+  const KEY = "warc/content-type";
+  const dns = (contentType: string | null): Buffer => {
+    const block = "site.test. 300 IN A 192.0.2.1\n";
+    return rawRecord(
+      [
+        "WARC/1.1",
+        "WARC-Type: resource",
+        "WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-000000000980>",
+        "WARC-Date: 2026-05-13T00:00:00Z",
+        "WARC-Target-URI: dns:site.test",
+        ...(contentType === null ? [] : [`Content-Type: ${contentType}`]),
+        `Content-Length: ${String(Buffer.byteLength(block))}`,
+      ],
+      block,
+    );
+  };
+  const said = async (raw: Buffer, profile: RuleProfile = "spec"): Promise<string[]> =>
+    warc11Issues(await reportFor({ warcRawMembers: [raw] }, profile))
+      .filter((i) => i.rule === KEY)
+      .map((i) => `${i.severity} ${i.messageKey.slice(KEY.length + 1)}`);
+
+  it("text/dns なら言わない", async () => {
+    expect(await said(dns("text/dns"))).toEqual([]);
+  });
+
+  it("text/dns でなければ shall の違反（spec で warning・browserhive で error・lenient で info。この rule だけ）", async () => {
+    expect(await said(dns("text/plain"))).toEqual(["warning dns-not-text-dns"]);
+    expect(await said(dns("text/plain"), "browserhive")).toEqual(["error dns-not-text-dns"]);
+    expect(await said(dns("text/plain"), "lenient")).toEqual(["info dns-not-text-dns"]);
+    expect(firedWarc11Rules(await reportFor({ warcRawMembers: [dns("text/plain")] }))).toEqual([KEY]);
+  });
+
+  it("Content-Type が無ければ missing だけを言う（違う型を名乗ってはいない）", async () => {
+    expect(await said(dns(null))).toEqual(["info missing"]);
   });
 });

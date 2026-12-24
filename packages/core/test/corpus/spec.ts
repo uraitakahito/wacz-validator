@@ -290,7 +290,8 @@ export const CORPUS: CorpusSpec[] = [
     description: "payload の定義が無い warcinfo に WARC-Payload-Digest を書く (§5.9。spec で warning)",
     options: {
       warcRecordPatches: [
-        { index: 0, set: { "WARC-Payload-Digest": "sha256:AKHYCAGIN35Z6VJCEI6PWPKOKV244246G6CMPBDKI4MEL7CU54NQ" } },
+        // 値は小文字の 16 進（sha256 の Base32 は digest-encoding の勧めに当たり、狙いでない info が出る）。
+        { index: 0, set: { "WARC-Payload-Digest": `sha256:${"ab".repeat(32)}` } },
       ],
     },
     expectRules: ["warc/fields-by-type"],
@@ -332,6 +333,9 @@ export const CORPUS: CorpusSpec[] = [
           refersTo: "<urn:uuid:00000000-0000-0000-0000-000000000200>",
           refersToTargetUri: "https://site.test/",
           refersToDate: "2026-05-13T00:00:00Z",
+          // 応答の見出しを残す（残さないと headers-not-kept の info も出る）。
+          block: "HTTP/1.1 200 OK\r\n\r\n",
+          truncated: "length",
         },
       ],
     },

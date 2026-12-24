@@ -62,6 +62,7 @@ import { waczAuthSignatureRule } from "./wacz-auth-signature.js";
 import { waczFileExtensionRule } from "./wacz-file-extension.js";
 import { waczRequiredFilesRule } from "./wacz-required-files.js";
 import { waczReservedDirsCleanRule } from "./wacz-reserved-dirs-clean.js";
+import { warcBlockDigestRule } from "./warc-block-digest.js";
 import { warcContentTypeRule } from "./warc-content-type.js";
 import { warcExtensionRule } from "./warc-extension.js";
 import { warcFieldValuesRule } from "./warc-field-values.js";
@@ -69,11 +70,13 @@ import { warcFieldsByTypeRule } from "./warc-fields-by-type.js";
 import { warcMandatoryFieldsRule } from "./warc-mandatory-fields.js";
 import { warcMembersIndependentRule } from "./warc-members-independent.js";
 import { warcPayloadDigestRule } from "./warc-payload-digest.js";
+import { warcRecordRelationsRule } from "./warc-record-relations.js";
 import { warcRecordStructureRule } from "./warc-record-structure.js";
 import { warcRecordingCompleteRule } from "./warc-recording-complete.js";
 import { warcRevisitRule } from "./warc-revisit.js";
 import { warcSegmentationRule } from "./warc-segmentation.js";
 import { warcStorageStoreRule } from "./warc-storage-store.js";
+import { warcTruncatedRule } from "./warc-truncated.js";
 
 /**
  * 完全な validation セット。datapackage 系と cdxj の構造 check を
@@ -128,9 +131,12 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   warcContentTypeRule,
   warcRevisitRule,
   warcSegmentationRule,
+  warcRecordRelationsRule,
+  warcTruncatedRule,
   cdxjWarcOffsetsRule,
   cdxjPagesMainpageRule,
   warcPayloadDigestRule,
+  warcBlockDigestRule,
   // browserhive profile 限定: BrowserHive WARC の metadata レコード(未完了/失敗)の比率を
   // 可視化する。spec/lenient では excludeProfiles で除外される。
   warcRecordingCompleteRule,
@@ -187,7 +193,7 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   // (WARC Profile 1.6.0・1.7.0)。送る本文を持たない応答や、本文を得られなかった要求に、送った長さや chunked が残っていないか。
   browserhiveHttpMessageLengthRule,
   // どの記録の WARC-Block-Digest・WARC-Payload-Digest も sha256: と小文字の 16 進 64 字か (WARC Profile 1.9.0)。
-  // 値が合うかは warc/payload-digest が見る。
+  // 値が合うかは warc/payload-digest・warc/block-digest が見る。
   browserhiveDigestFormRule,
   // 取り込みのログ logs/capture.jsonl が在り、各行が決まった member と値を持ち、settings と document に合うか
   // (WACZ Profile 1.19.0)。
@@ -256,6 +262,7 @@ export {
   waczFileExtensionRule,
   waczRequiredFilesRule,
   waczReservedDirsCleanRule,
+  warcBlockDigestRule,
   warcContentTypeRule,
   warcExtensionRule,
   warcFieldValuesRule,
@@ -263,9 +270,11 @@ export {
   warcMandatoryFieldsRule,
   warcMembersIndependentRule,
   warcPayloadDigestRule,
+  warcRecordRelationsRule,
   warcRecordStructureRule,
   warcRecordingCompleteRule,
   warcRevisitRule,
   warcSegmentationRule,
   warcStorageStoreRule,
+  warcTruncatedRule,
 };

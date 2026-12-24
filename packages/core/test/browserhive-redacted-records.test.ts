@@ -69,6 +69,8 @@ const message = (spec: MessageSpec = {}): Buffer => {
       `WARC-Record-ID: ${recordId(id)}`,
       "WARC-Date: 2026-05-13T00:00:00Z",
       `WARC-Target-URI: ${uri}`,
+      // http(s) の要求と応答には通信した IP を書くことが勧められている（warc/mandatory-fields.ip-address-missing）。
+      ...(type === "request" || type === "response" ? ["WARC-IP-Address: 192.0.2.1"] : []),
       `Content-Type: ${contentType ?? `application/http;msgtype=${type}`}`,
       ...redactedLines.map((line) => `BrowserHive-Redacted: ${line}`),
       ...(truncated === undefined ? [] : [`WARC-Truncated: ${truncated}`]),

@@ -26,7 +26,7 @@ const WARC11_PAGE_ANCHORS = new Set([
   "warc-ip-address", "warc-refers-to", "warc-refers-to-target-uri", "warc-refers-to-date", "warc-target-uri",
   "warc-truncated", "warc-warcinfo-id", "warc-filename", "warc-profile", "warc-identified-payload-type",
   "warc-segment-number", "warc-segment-origin-id", "warc-segment-total-length", "warc-record-types", "warcinfo",
-  "response", "http-and-https-schemes", "resource", "request", "metadata", "revisit",
+  "response", "http-and-https-schemes", "resource", "dns-scheme", "request", "metadata", "revisit",
   "profile-identical-payload-digest", "profile-server-not-modified", "other-profiles", "conversion", "continuation",
   "record-segmentation", "warc-file-name-size-and-compression", "annex-d-informative-compression-recommendations",
   "record-at-time-compression", "gzip-warc-file-name-suffix",
