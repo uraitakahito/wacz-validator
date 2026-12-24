@@ -13,10 +13,11 @@
  */
 import type { Readable } from "node:stream";
 import { createGunzip, createInflateRaw } from "node:zlib";
-import type { Entry, ZipFile } from "yauzl-promise";
+import { fromReader, type Entry, type ZipFile } from "yauzl-promise";
 import type { ReportSource } from "../validate/domain.js";
 import { decompress, splitLines, type Line } from "./lines.js";
 import type { WaczTransport } from "./transport.js";
+import { EntryRangeReader } from "./entry-range-reader.js";
 
 /**
  * ZIP spec (PKWARE APPNOTE.TXT §4.4.5) の compression method 番号。
@@ -51,6 +52,18 @@ const collect = async (stream: Readable): Promise<Buffer> => {
   return Buffer.concat(chunks);
 };
 
+/** 外の source に、中の entry の名を `#!/<entry>` で足す。種類 (file・s3・http) は外のまま。 */
+const nestedSource = (outer: ReportSource, name: string): ReportSource => {
+  switch (outer.kind) {
+    case "file":
+      return { kind: "file", path: `${outer.path}#!/${name}` as typeof outer.path };
+    case "s3":
+      return { kind: "s3", uri: `${outer.uri}#!/${name}` as typeof outer.uri };
+    case "http":
+      return { kind: "http", url: `${outer.url}#!/${name}` as typeof outer.url };
+  }
+};
+
 export class WaczReader {
   readonly source: ReportSource;
   private readonly zip: ZipFile;
@@ -77,6 +90,22 @@ export class WaczReader {
   static async open(transport: WaczTransport): Promise<WaczReader> {
     const zip = await transport.openZip();
     return WaczReader.fromZipHandle(zip, transport.source);
+  }
+
+  /**
+   * 外の WACZ の 1 つの entry (包んだ束の中の WACZ。CAPTURE-33) を、取り出さずに WACZ として開く。entry は
+   * 無圧縮 (STORE) でなければならない —— 圧縮した entry の途中は範囲で読めない (外の規則
+   * `multi-wacz/members-stored` が先に言う)。中の読み手の `source` は、外の source に `#!/<entry>` を足した物
+   * (wabac.js の入れ子の名と同じ形)。名で照らす rule (`wacz/file-extension` など) は、中の名を見る。
+   */
+  static async fromEntry(outer: WaczReader, name: string): Promise<WaczReader> {
+    const meta = outer.getEntryMeta(name);
+    if (meta === undefined) throw new Error(`no entry: ${name}`);
+    if (meta.compressionMethod !== ZIP_COMPRESSION_STORE) {
+      throw new Error(`${name} is not STORE (method ${String(meta.compressionMethod)}) — it cannot be opened in place`);
+    }
+    const zip = await fromReader(new EntryRangeReader(outer, name), meta.uncompressedSize);
+    return WaczReader.fromZipHandle(zip, nestedSource(outer.source, name));
   }
 
   /**

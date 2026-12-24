@@ -16,6 +16,11 @@ const lastSegment = (path: string): string => path.slice(path.lastIndexOf("/") +
 
 /** WACZ の名前。名前が分からなければ `undefined`。 */
 export const packageNameOf = (source: ReportSource): string | undefined => {
+  // 包んだ束の中の WACZ (CAPTURE-33。`WaczReader.fromEntry`) は、外の source に `#!/<entry>` を足してある。http では
+  // URL の fragment になり pathname から落ちるので、どの種類でも先に見る
+  const raw = source.kind === "file" ? source.path : source.kind === "s3" ? source.uri : source.url;
+  const nested = raw.lastIndexOf("#!/");
+  if (nested >= 0) return lastSegment(raw.slice(nested + "#!/".length));
   switch (source.kind) {
     case "file":
       return lastSegment(source.path);

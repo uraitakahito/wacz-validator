@@ -41,8 +41,12 @@ import type { WaczReader } from "../wacz/reader.js";
 import { buildEntries } from "./entries.js";
 import { computeStats } from "./stats.js";
 import { collectWarcinfo } from "../describe/warcinfo.js";
+import { readCapture } from "./browserhive-storage.js";
+import { isMultiWacz, memberResources } from "./multi-wacz.js";
+import { WaczReader as WaczReaderClass, ZIP_COMPRESSION_STORE } from "../wacz/reader.js";
 import type {
   Issue,
+  MemberReport,
   Report,
   ReportSummary,
   RuleOutcome,
@@ -63,6 +67,8 @@ export interface RunOptions {
    * 呼び出しの挙動は変わらない。
    */
   profile?: ProfileSelector;
+  /** 包んだ束の中の WACZ を見ている (中の中は開かない。入れ子は 1 段まで)。 */
+  nested?: boolean;
 }
 
 // 定義の持ち主は @wacz-validator/contract (cf. domain.ts の ALL_PROFILES)。
@@ -76,8 +82,13 @@ export const runValidation = async (
   const selector: ProfileSelector = opts.profile ?? DEFAULT_SELECTOR;
   const profile: RuleProfile = selector.name;
 
+  // 包んだ束 (CAPTURE-33) の外には束の規則だけ、葉の WACZ には葉の規則だけ。葉の WACZ の束の規則は excluded
+  // (この形には無い rule)、束の外の葉の規則は skipped (見ていない。中の WACZ は members で見る)
+  const multi = await isMultiWacz(wacz);
   const eligible = opts.rules.filter(
-    (rule) => !rule.applicability?.excludeProfiles?.includes(profile),
+    (rule) =>
+      !rule.applicability?.excludeProfiles?.includes(profile) &&
+      (multi || rule.applicability?.multiWacz !== true),
   );
   // バージョンで落とす分は「除外」ではなく「見なかった」なので、記録して report
   // に出す。excludeProfiles との違いはそこ — あちらは profile の定義上
@@ -101,9 +112,31 @@ export const runValidation = async (
           return false;
         });
 
-  const [perRule, stats, warcinfo] = await Promise.all([
-    Promise.all(
-      activeRules.map(async (rule) => {
+  // BrowserHive を名乗る WACZ にだけ当てる rule は、名乗らない WACZ では走らせず、見ていないと残す
+  // (passed に数えない)。名乗りを読むのは、そういう rule が 1 本でも残ったときだけ。
+  const shaped = multi
+    ? activeRules.filter((rule) => {
+        if (rule.applicability?.multiWacz === true) return true;
+        skipped.push({ rule: rule.name, reason: "multi-wacz-package" });
+        return false;
+      })
+    : activeRules;
+  const declared = shaped.some((rule) => rule.applicability?.requiresCapture === true)
+    ? (await readCapture(wacz)) !== undefined
+    : true;
+  const runRules = declared
+    ? shaped
+    : shaped.filter((rule) => {
+        if (rule.applicability?.requiresCapture !== true) return true;
+        skipped.push({ rule: rule.name, reason: "not-declared" });
+        return false;
+      });
+
+  // 1 つが投げても、ほかの読みが終わるのを待ってから投げる。待たずに投げると、読み手を閉じる所 (呼ぶ側の
+  // close・包んだ束の外) が「読みの途中」で断られる (CAPTURE-33)
+  const settled = await Promise.allSettled([
+    allSettledOrThrow(
+      runRules.map(async (rule) => {
         const result = await rule.run(wacz);
         // `Result<Issue[], never>` は ok 分岐しか取りえないが、strict
         // mode では narrowing check が必要。default 分岐は到達不能。
@@ -115,6 +148,12 @@ export const runValidation = async (
     // 報告の warcinfo の欄。rule と同じ走査（reader ごとに 1 度）を使うので、本を読み直さない。
     collectWarcinfo(wacz),
   ]);
+  for (const one of settled) if (one.status === "rejected") throw one.reason;
+  const [perRule, stats, warcinfo] = settled.map((one) => (one as PromiseFulfilledResult<unknown>).value) as [
+    Issue[][],
+    Awaited<ReturnType<typeof computeStats>>,
+    Awaited<ReturnType<typeof collectWarcinfo>>,
+  ];
 
   // `Issue[][]`(rule ごとの箱)を 1 本の列に均す。空の箱は消え、1 つの rule が
   // 複数出したものは並んで入る。
@@ -128,8 +167,10 @@ export const runValidation = async (
   //   - CLI の snapshot テストは JSON 全体をバイト単位で比べている
   // 完了順に push する形へ書き換えると、両方が静かに壊れる。
   const issues = perRule.flat();
-  const summary = summarise(issues, activeRules.length, Date.now() - startedAt);
-  const rules = ruleResults(opts.rules, profile, activeRules, perRule, skipped);
+  // 中の WACZ を 1 本ずつ、同じ規則と profile で見る。開けない・圧縮した entry は外の規則 (multi-wacz/*) が言う
+  const members = multi && opts.nested !== true ? await memberReports(wacz, opts) : [];
+  const summary = addMembers(summarise(issues, runRules.length, Date.now() - startedAt), members);
+  const rules = ruleResults(opts.rules, profile, runRules, perRule, skipped, multi);
   // ファイル一覧 + issue 紐付け(best-effort)。entryNames/getEntryMeta は
   // central directory 由来で payload を読まないので追加 I/O はほぼ無い。
   const entries = await buildEntries(wacz, issues);
@@ -156,6 +197,8 @@ export const runValidation = async (
     // 同上。バージョンを指定しない実行では 1 件も入らないので key ごと出ず、
     // 従来の JSON と完全に一致する。
     ...(skipped.length > 0 && { skipped }),
+    // 包んだ束の外だけ (CAPTURE-33)。葉の WACZ の JSON には key ごと出ない。
+    ...(multi && opts.nested !== true && { members }),
     // stats と同じく、読めなかった・1 件も無いときは key ごと出ない。
     ...(warcinfo !== undefined && warcinfo.length > 0 && { warcinfo }),
   };
@@ -189,17 +232,25 @@ const ruleResults = (
   activeRules: readonly ValidationRule[],
   perRule: readonly Issue[][],
   skipped: readonly SkippedRule[],
+  multi: boolean,
 ): RuleResult[] => {
   const ran = new Map(activeRules.map((rule, i) => [rule, perRule[i] ?? []]));
-  const ranges = new Map(skipped.map((s) => [s.rule, s.range]));
+  const whyNot = new Map(skipped.map((s) => [s.rule, s]));
   return all.map((rule) => {
     const base = { rule: rule.name, conformance: rule.conformance, descriptionKey: rule.descriptionKey, docs: rule.docs };
     const issues = ran.get(rule);
     if (issues === undefined) {
       const counts = { error: 0, warning: 0, info: 0 };
       if (rule.applicability?.excludeProfiles?.includes(profile) === true) return { ...base, outcome: "excluded", counts };
-      const range = ranges.get(rule.name);
-      return { ...base, outcome: "skipped", counts, ...(range !== undefined && { range }) };
+      if (!multi && rule.applicability?.multiWacz === true) return { ...base, outcome: "excluded", counts };
+      const why = whyNot.get(rule.name);
+      return {
+        ...base,
+        outcome: "skipped",
+        counts,
+        ...(why !== undefined && { reason: why.reason }),
+        ...(why?.range !== undefined && { range: why.range }),
+      };
     }
     const counts = {
       error: issues.filter((i) => i.severity === "error").length,
@@ -237,4 +288,56 @@ const summarise = (issues: Issue[], ruleCount: number, durationMs: number): Repo
   const passed = ruleCount - failedRuleNames.size;
 
   return { passed, failed, warnings, info, durationMs };
+};
+
+/** 包んだ束の中の WACZ を 1 本ずつ見る。開けない entry は飛ばす (外の `multi-wacz/members-are-wacz` が言う)。 */
+const memberReports = async (wacz: WaczReader, opts: RunOptions): Promise<MemberReport[]> => {
+  const out: MemberReport[] = [];
+  for (const member of await memberResources(wacz)) {
+    const meta = wacz.getEntryMeta(member.path);
+    if (meta?.compressionMethod !== ZIP_COMPRESSION_STORE) continue;
+    let inner: WaczReader;
+    try {
+      inner = await WaczReaderClass.fromEntry(wacz, member.path);
+    } catch {
+      continue;
+    }
+    try {
+      const result = await runValidation(inner, { ...opts, nested: true });
+      if (result.ok) out.push({ name: member.name, path: member.path, report: result.value });
+    } catch (cause) {
+      // 1 本が読めなくても、束の報告とほかの中は失わない
+      out.push({ name: member.name, path: member.path, error: (cause as Error).message });
+    } finally {
+      await inner.close();
+    }
+  }
+  return out;
+};
+
+/**
+ * 外の数に、中の WACZ の数を足す。CLI の終了コードは `summary.failed` で決まるので、中の誤りも束の誤りに数える。
+ * 読めなかった 1 本は failed に 1 と数える。`durationMs` は外の物のまま (中を見る時間も入っている)。外の `issues`・
+ * `rules` には中の物は入らない (中の指摘は `members[].report.issues`)。
+ */
+const addMembers = (summary: ReportSummary, members: readonly MemberReport[]): ReportSummary =>
+  members.reduce(
+    (sum, member) =>
+      "report" in member
+        ? {
+            ...sum,
+            passed: sum.passed + member.report.summary.passed,
+            failed: sum.failed + member.report.summary.failed,
+            warnings: sum.warnings + member.report.summary.warnings,
+            info: sum.info + member.report.summary.info,
+          }
+        : { ...sum, failed: sum.failed + 1 },
+    summary,
+  );
+
+/** みな終わるのを待ってから、1 つでも投げていれば最初の誤りを投げる (`Promise.all` は最初の誤りで待たずに投げる)。 */
+const allSettledOrThrow = async <T>(promises: readonly Promise<T>[]): Promise<T[]> => {
+  const settled = await Promise.allSettled(promises);
+  for (const one of settled) if (one.status === "rejected") throw one.reason;
+  return settled.map((one) => (one as PromiseFulfilledResult<T>).value);
 };

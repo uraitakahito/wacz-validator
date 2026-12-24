@@ -14,7 +14,14 @@ import { conformanceForRule, docsForRule } from "../validate/rules/index.js";
 import { specUrl } from "../validate/spec-sections.js";
 import type { Report } from "../validate/domain.js";
 
-export const renderJson = (report: Report, locale: Locale): string => {
+export const renderJson = (report: Report, locale: Locale): string =>
+  `${JSON.stringify(resolveReport(report, locale), null, 2)}\n`;
+
+/**
+ * 報告 1 つの、issue・rule・warcinfo の字を locale で解く。包んだ束 (CAPTURE-33) の中の WACZ の報告
+ * (`members[].report`) にも同じに当てる —— 中も葉の WACZ と同じ形で読めるように。
+ */
+const resolveReport = (report: Report, locale: Locale): Record<string, unknown> => {
   const issues = report.issues.map((issue) => {
     const url = specUrl(issue.params?.["section"]);
     // rule が宣言する spec 規範レベル(MUST/SHOULD/MAY)。severity とは独立。
@@ -59,5 +66,14 @@ export const renderJson = (report: Report, locale: Locale): string => {
     description: t(result.descriptionKey, {}, locale),
     docs: docs.map((d) => ({ label: d.label, url: d.url[locale] ?? d.url.en })),
   }));
-  return `${JSON.stringify({ ...report, issues, rules, ...(warcinfo !== undefined && { warcinfo }) }, null, 2)}\n`;
+  const members = report.members?.map((member) =>
+    "report" in member ? { ...member, report: resolveReport(member.report, locale) } : member,
+  );
+  return {
+    ...report,
+    issues,
+    rules,
+    ...(warcinfo !== undefined && { warcinfo }),
+    ...(members !== undefined && { members }),
+  };
 };

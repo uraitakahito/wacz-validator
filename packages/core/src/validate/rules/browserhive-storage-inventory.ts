@@ -90,6 +90,7 @@ export const browserhiveStorageInventoryRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=6.0.0" },
   },
 

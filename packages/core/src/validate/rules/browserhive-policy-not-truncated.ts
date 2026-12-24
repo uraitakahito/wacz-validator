@@ -53,6 +53,7 @@ export const browserhivePolicyNotTruncatedRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=12.2.0" },
   },
   run: async (wacz) => {

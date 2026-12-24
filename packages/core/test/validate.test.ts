@@ -66,10 +66,10 @@ describe("validation engine — happy path", () => {
     expect(report.summary.failed).toBe(0);
     expect(report.summary.failed).toBe(0);
     expect(report.summary.warnings).toBe(0);
-    // spec profile で除外される rule(warc/recording-complete 等)は実行されず
-    // passed に数えられないので、spec で生きる rule 数を期待値にする。
+    // spec profile で除外される rule(warc/recording-complete 等)と、包んだ束の外にだけ当てる rule (multi-wacz/*)
+    // は実行されず passed に数えられないので、spec の葉の WACZ で生きる rule 数を期待値にする。
     const specRules = DEFAULT_RULES.filter(
-      (r) => !r.applicability?.excludeProfiles?.includes("spec"),
+      (r) => !r.applicability?.excludeProfiles?.includes("spec") && r.applicability?.multiWacz !== true,
     );
     expect(report.summary.passed).toBe(specRules.length);
     expect(report.issues).toEqual([]);

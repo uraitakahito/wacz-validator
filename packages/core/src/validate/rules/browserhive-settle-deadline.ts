@@ -37,6 +37,7 @@ export const browserhiveSettleDeadlineRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=10.3.0" },
   },
   run: async (wacz) => {

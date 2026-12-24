@@ -94,6 +94,22 @@ export interface RuleApplicability {
    * 空白区切りの AND)。解せない式は engine 実行時に throw する。
    */
   profileVersions?: Partial<Record<RuleProfile, string>>;
+  /**
+   * BrowserHive を名乗る (`datapackage.json` に `browserhive:capture` が在る) WACZ にだけ当てる。
+   *
+   * 名乗らない WACZ では rule は走らず、`Report.skipped` に `reason: "not-declared"` で残り、`passed` に数えない
+   * (CAPTURE-33)。以前は rule の中で `readCapture` が undefined なら指摘 0 件で返し、報告は「通った」と言っていた ——
+   * 名乗らない WACZ を browserhive の profile で見ると、見ていない規則まで通ったように読めた。
+   */
+  requiresCapture?: boolean;
+  /**
+   * 包んだ束 (`datapackage.json` の `profile` が `multi-wacz-package`) の外にだけ当てる (CAPTURE-33)。
+   *
+   * 束の外では、これを持たない rule (葉の WACZ の規則) は走らず、`Report.skipped` に `reason: "multi-wacz-package"`
+   * で残る。葉の WACZ では、これを持つ rule は `excluded` (この WACZ の形には無い rule)。中の WACZ は engine が 1 本ずつ
+   * 今の規則で見て、`Report.members` に載せる。
+   */
+  multiWacz?: boolean;
 }
 
 export interface IssueLocation {
@@ -206,17 +222,26 @@ export interface ReportProfile {
 }
 
 /**
- * producer のバージョンが合わずに走らせなかった rule。
+ * 走らせなかった rule (訳は {@link SkippedReason})。
  *
  * `Report.skipped` は該当が 1 件も無ければ **key ごと出力されない**
- * (`stats` と同じ条件付き spread)。だからバージョンを指定しない実行の JSON は
- * 従来と 1 バイトも変わらない。
+ * (`stats` と同じ条件付き spread)。だから、バージョンを指定せず、BrowserHive を名乗る WACZ
+ * (か spec・lenient の profile) を見る実行の JSON は、従来と 1 バイトも変わらない。
  */
+/**
+ * rule を走らせなかった訳。
+ *
+ * - `profile-version` — 名乗られた producer のバージョンが、rule の範囲 (`profileVersions`) の外
+ * - `not-declared` — rule は BrowserHive を名乗る WACZ にだけ当てる (`requiresCapture`) が、この WACZ は名乗らない
+ * - `multi-wacz-package` — この WACZ は包んだ束で、rule は葉の WACZ の物 (中の WACZ は `Report.members` で見る)
+ */
+export type SkippedReason = "profile-version" | "not-declared" | "multi-wacz-package";
+
 export interface SkippedRule {
   rule: string;
-  reason: "profile-version";
-  /** rule が要求した範囲 (例 `">=1.11.0"`)。 */
-  range: string;
+  reason: SkippedReason;
+  /** 訳が `profile-version` のときだけ。rule が要求した範囲 (例 `">=1.11.0"`)。 */
+  range?: string;
   // 名乗られたバージョンはここには書かない。全エントリで同じ値になる複製で、
   // `Report.profile.version` から機械的に取れる。
 }
@@ -488,7 +513,8 @@ export interface WarcinfoRecord {
  * - `warned` — error は無く、warning を 1 件以上出した
  * - `noted` — info だけを出した
  * - `passed` — 指摘を 1 件も出さなかった
- * - `skipped` — producer のバージョンが範囲の外で走らせなかった（{@link SkippedRule} と同じ rule）
+ * - `skipped` — 走らせなかった（{@link SkippedRule} と同じ rule。訳は `reason`: producer のバージョンが範囲の外・
+ *   BrowserHive を名乗らない WACZ）
  * - `excluded` — この profile では走らせない（`applicability.excludeProfiles`）
  */
 export type RuleOutcome = "failed" | "warned" | "noted" | "passed" | "skipped" | "excluded";
@@ -505,10 +531,34 @@ export interface RuleResult {
   descriptionKey: string;
   /** rule の出典。renderer が locale で 1 本の URL に畳む。 */
   docs: readonly DocLink[];
-  /** `skipped` のときだけ。rule が求めた producer のバージョンの範囲（例 `">=1.11.0"`）。 */
+  /** `skipped` のときだけ。走らせなかった訳（{@link SkippedRule.reason}）。 */
+  reason?: SkippedReason;
+  /** `skipped` で訳が `profile-version` のときだけ。rule が求めた producer のバージョンの範囲（例 `">=1.11.0"`）。 */
   range?: string;
 }
 // #endregion report-rules
+
+/**
+ * 包んだ束の中の WACZ 1 本の報告 (CAPTURE-33)。`report` は葉の WACZ と同じ形で、`source` は外の source に
+ * `#!/<path>` を足した物。中の指摘の `location.entry` は、中の WACZ の中の path。
+ */
+export type MemberReport =
+  | {
+      /** 外の `resources[].name`。 */
+      name: string;
+      /** 外の `resources[].path` (外の zip の中の entry の名)。 */
+      path: string;
+      report: Report;
+    }
+  | {
+      name: string;
+      path: string;
+      /**
+       * 開けたが、見る途中で読めなかった (中の local header が壊れている など)。その 1 本は `summary.failed` に 1 と
+       * 数え、残りの中は続けて見る。
+       */
+      error: string;
+    };
 
 // #region report
 export interface Report {
@@ -543,5 +593,11 @@ export interface Report {
    * **warcinfo が 1 件も無ければ key ごと出ない** —— {@link WarcinfoRecord} を参照。
    */
   warcinfo?: WarcinfoRecord[];
+  /**
+   * 包んだ束 (`multi-wacz-package`) の外を見たときだけ。中の WACZ を 1 本ずつ見た報告 (`resources` の順)。開けなかった・
+   * 圧縮していた entry は載らず、外の `multi-wacz/*` が言う。`summary` の数は、中の数を足した物。葉の WACZ では key ごと
+   * 出ない (CAPTURE-33)。
+   */
+  members?: MemberReport[];
 }
 // #endregion report

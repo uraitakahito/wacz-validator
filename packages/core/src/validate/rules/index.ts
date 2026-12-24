@@ -9,6 +9,9 @@
  * 順に issue を辿るので、意味的にまとまった rule (datapackage/*、
  * cdxj/*、warc/*) を並べておくと読みやすい。
  */
+import { multiWaczMemberHashesRule } from "./multi-wacz-member-hashes.js";
+import { multiWaczMembersAreWaczRule } from "./multi-wacz-members-are-wacz.js";
+import { multiWaczMembersStoredRule } from "./multi-wacz-members-stored.js";
 import type { Conformance, DocLink, ValidationRule } from "../domain.js";
 import { browserhiveTlsChainRule } from "./browserhive-tls-chain.js";
 import { browserhiveAxtreeShapeRule } from "./browserhive-axtree-shape.js";
@@ -214,6 +217,11 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   // browserhive profile 限定: 記録された tls の san を、同じパッケージに入っている証明書と突き合わせる
   // (browserhive/tls-chain と対)。san は browserhive 3.7.0 で入ったので版の条件を持つ。
   browserhiveTlsSanRule,
+  // 包んだ束 (multi-wacz-package。CAPTURE-33) の外にだけ当てる。葉の WACZ では excluded。中の entry が在って無圧縮か・
+  // 外の hash と bytes が中と合うか・中が WACZ で入れ子が 1 段か。中の WACZ は engine が 1 本ずつ上の規則で見る。
+  multiWaczMembersStoredRule,
+  multiWaczMemberHashesRule,
+  multiWaczMembersAreWaczRule,
 ];
 
 /**
@@ -257,6 +265,9 @@ export {
   datapackageProfileRule,
   datapackageResourcesCompleteRule,
   datapackageWaczVersionRule,
+  multiWaczMemberHashesRule,
+  multiWaczMembersAreWaczRule,
+  multiWaczMembersStoredRule,
   pagesPageSchemaRule,
   waczAuthSignatureRule,
   waczFileExtensionRule,

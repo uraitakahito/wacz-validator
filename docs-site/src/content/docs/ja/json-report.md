@@ -191,12 +191,43 @@ jq -r '.profile.version // "unpinned"'   # バージョンだけが要るとき
 ]
 ```
 
-`stats` と同じく**該当が無ければ key ごと出ません**。だからバージョンを添えない
-実行の JSON に `skipped` の key はありません。
+走らせなかった訳（`reason`）は 3 つです。
+
+| `reason` | 訳 |
+|---|---|
+| `profile-version` | `--profile` に添えた producer のバージョンが、rule の範囲の外（`range` も付く） |
+| `not-declared` | rule は BrowserHive を名乗る WACZ（`datapackage.json` に `browserhive:capture` が在る）にだけ当てるが、この WACZ は名乗らない |
+| `multi-wacz-package` | この WACZ は包んだ束（下の [`members`](#members--包んだ束の中の-wacz)）で、rule は葉の WACZ の物 |
+
+`stats` と同じく**該当が無ければ key ごと出ません**。だからバージョンを添えず、BrowserHive を名乗る WACZ
+（か `spec`・`lenient`）を見る実行の JSON に `skipped` の key はありません。
 
 省略ではなく明示にしているのは、`issues` が空であることの意味が 2 通りあるから
 です —— 「見て、問題が無かった」と「そもそも見ていない」。consumer が前者だと
 思い込むと、報告が嘘に近づきます。
+
+## `members` — 包んだ束の中の WACZ
+
+`datapackage.json` の `profile` が `multi-wacz-package` の WACZ（元の WACZ を無圧縮の entry として包んだ束。
+wabac.js と Browsertrix の Collection の download の形）では、外には束の規則（`multi-wacz/*`: 中の entry が在って
+無圧縮か・外の `hash` と `bytes` が中と合うか・中が WACZ で入れ子が 1 段か）だけを当て、葉の規則は `skipped` に
+`multi-wacz-package` で残します。中の WACZ は 1 本ずつ同じ規則と profile で見て、`members` に載せます。
+
+```json
+"members": [
+  { "name": "a.wacz", "path": "a.wacz", "report": { "source": { "kind": "file", "path": "/…/bundle.wacz#!/a.wacz" }, "summary": { "…": "…" }, "…": "…" } }
+]
+```
+
+- `report` は葉の WACZ と同じ形です。`source` は外の source に `#!/<path>` を足した物で、中の issue の
+  `location.entry` は中の WACZ の中の path です。
+- 外の `summary` の数は、中の数を足した物です（CLI の終了コードは中の誤りも拾います）。外の `issues`・`rules`
+  には中の物は入らないので、束では `issues` が空でも `summary.failed` が 0 でないことがあります。中の指摘は
+  `members[].report.issues` にあります。
+- 開けたが見る途中で読めなかった 1 本（中の local header が壊れている など）は、`report` の代わりに `error`（訳の 1 行）を
+  持ち、`summary.failed` に 1 と数えます。ほかの中は続けて見ます。
+- 開けなかった・圧縮していた entry は `members` に載らず、外の `multi-wacz/*` が言います。
+- 葉の WACZ の JSON には `members` の key は出ません。束の規則は、葉の WACZ では `excluded` です。
 
 ## `rules` — rule ごとに 1 行
 
@@ -209,10 +240,11 @@ rule の全部を、登録の順に 1 本 1 行で載せます。走らせなか
 - `outcome` は、その rule が出した issue のうち一番重いもので決まります。severity は profile が
   組み替えた後の値です。`lenient` が warning を `info` に下げる rule は、`lenient` では `noted`、
   `spec` では `warned` です。
-- `excluded` は、profile の定義で外れる rule です（`applicability.excludeProfiles`。`spec` での
-  BrowserHive の rule）。`skipped` は [`skipped`](#skipped--見なかったものを書く) と同じ rule で、
-  `range` を持ちます。どちらも数は全部 0 です。
-- 数を足すと `summary.failed`・`summary.warnings`・`summary.info` に合います。
+- `excluded` は、profile の定義で外れる rule（`applicability.excludeProfiles`。`spec` での
+  BrowserHive の rule）と、この WACZ の形には無い rule（葉の WACZ での `multi-wacz/*`）です。`skipped` は
+  [`skipped`](#skipped--見なかったものを書く) と同じ rule で、`reason`（`profile-version` なら `range` も）を
+  持ちます。どちらも数は全部 0 です。
+- 数を足すと `summary.failed`・`summary.warnings`・`summary.info` に合います（包んだ束では、`members` の分も足した値です）。
 - wacz-validator が出す JSON では、`description`（頼まれた言語での rule の説明）が付き、`docs` は
   issue と同じく 1 本の URL に畳まれます。表示する側は、自分の辞書を持たずに一覧を出せます。
 

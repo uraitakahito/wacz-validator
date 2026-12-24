@@ -81,6 +81,7 @@ export const browserhiveWarcFilesRule: ValidationRule = {
   ],
   applicability: {
     excludeProfiles: ["spec", "lenient"],
+    requiresCapture: true,
     profileVersions: { browserhive: ">=21.0.0" },
   },
   run: async (wacz) => {

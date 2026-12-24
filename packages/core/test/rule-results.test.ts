@@ -127,9 +127,11 @@ describe("本物の rule の一覧", () => {
     expect(report.rules.map((r) => r.rule)).toEqual(DEFAULT_RULES.map((r) => r.name));
   });
 
-  it("spec では、spec を外す rule が excluded になり、残りは走る", async () => {
+  it("spec では、spec を外す rule と、包んだ束の外にだけ当てる rule が excluded になり、残りは走る", async () => {
     const report = await run(DEFAULT_RULES, "spec");
-    const outOfSpec = DEFAULT_RULES.filter((r) => r.applicability?.excludeProfiles?.includes("spec") === true);
+    const outOfSpec = DEFAULT_RULES.filter(
+      (r) => r.applicability?.excludeProfiles?.includes("spec") === true || r.applicability?.multiWacz === true,
+    );
     expect(outOfSpec.length).toBeGreaterThan(0);
     expect(report.rules.filter((r) => r.outcome === "excluded").map((r) => r.rule)).toEqual(outOfSpec.map((r) => r.name));
     // 良い WACZ なので、走った rule は全部通る
