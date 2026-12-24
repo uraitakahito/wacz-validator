@@ -510,6 +510,7 @@
   "warc/payload-digest.mismatch": "WARC レコード #{memberIdx} のペイロードダイジェストが一致しません",
   "warc/payload-digest.no-http-body": "WARC レコード #{memberIdx}({recordType})は WARC-Payload-Digest を持つが、解析可能な HTTP ボディがありません",
   "warc/payload-digest.unverified-algorithm": "WARC レコード #{memberIdx} のダイジェストのアルゴリズム \"{algo}\" は計算できない — 検証していません",
+  "warc/payload-digest.segment-not-verified": "WARC レコード #{memberIdx} は分割した記録 —— WARC-Payload-Digest は論理記録の payload の物で、1 つの segment とは照らせないので検証していません",
   "warc/recording-complete.desc": "browserhive: 未完了/失敗として記録された取得(BrowserHive WARC の metadata レコード)の多さを可視化する",
   "warc/recording-complete.incomplete": "記録された取得 {total} 件のうち {incomplete} 件が未完了または失敗({percent}%)",
   "warc/storage-store.desc": "archive/ のどの WARC も DEFLATE ではなく STORE(0)で格納する必要がある",
