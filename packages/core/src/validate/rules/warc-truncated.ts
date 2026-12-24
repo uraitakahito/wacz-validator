@@ -62,7 +62,9 @@ export const warcTruncatedRule: ValidationRule = {
     // Concurrent-To を両向きに引く表（ID → 結ばれた記録）。
     const linked = new Map<string, ScannedRecord[]>();
     const link = (id: string, record: ScannedRecord): void => {
-      linked.set(id, [...(linked.get(id) ?? []), record]);
+      const list = linked.get(id);
+      if (list === undefined) linked.set(id, [record]);
+      else list.push(record);
     };
     for (const file of files) {
       for (const record of file.records) {

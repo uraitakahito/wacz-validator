@@ -204,7 +204,9 @@ export const warcSegmentationRule: ValidationRule = {
       if (extras.length > 0) report(bucket, record, "extra-fields", { fields: extras.join(", ") });
       const origin = idOf(record, "WARC-Segment-Origin-ID");
       if (origin === undefined) continue;
-      series.set(origin, [...(series.get(origin) ?? []), record]);
+      const list = series.get(origin);
+      if (list === undefined) series.set(origin, [record]);
+      else list.push(record);
     }
 
     // 番号を持つ continuation 以外の記録は、列の先頭。番号が数でなければ `warc/field-values` が言う。

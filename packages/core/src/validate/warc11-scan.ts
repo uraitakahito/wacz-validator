@@ -209,7 +209,10 @@ export const recordsById = (files: readonly ScannedFile[]): Map<string, ScannedR
       const id = fieldValue(record, "WARC-Record-ID");
       if (id === undefined) continue;
       const key = stripAngleBrackets(id);
-      byId.set(key, [...(byId.get(key) ?? []), record]);
+      // 今の配列に足す（写し直すと、同じ ID の記録が多い本で 2 乗に重くなる。重なりは duplicate-id が見つけたい物）。
+      const list = byId.get(key);
+      if (list === undefined) byId.set(key, [record]);
+      else list.push(record);
     }
   }
   return byId;
