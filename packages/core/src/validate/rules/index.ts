@@ -70,11 +70,13 @@ import { warcFieldsByTypeRule } from "./warc-fields-by-type.js";
 import { warcMandatoryFieldsRule } from "./warc-mandatory-fields.js";
 import { warcMembersIndependentRule } from "./warc-members-independent.js";
 import { warcPayloadDigestRule } from "./warc-payload-digest.js";
+import { warcRecordRelationsRule } from "./warc-record-relations.js";
 import { warcRecordStructureRule } from "./warc-record-structure.js";
 import { warcRecordingCompleteRule } from "./warc-recording-complete.js";
 import { warcRevisitRule } from "./warc-revisit.js";
 import { warcSegmentationRule } from "./warc-segmentation.js";
 import { warcStorageStoreRule } from "./warc-storage-store.js";
+import { warcTruncatedRule } from "./warc-truncated.js";
 
 /**
  * 完全な validation セット。datapackage 系と cdxj の構造 check を
@@ -129,6 +131,8 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   warcContentTypeRule,
   warcRevisitRule,
   warcSegmentationRule,
+  warcRecordRelationsRule,
+  warcTruncatedRule,
   cdxjWarcOffsetsRule,
   cdxjPagesMainpageRule,
   warcPayloadDigestRule,
@@ -266,9 +270,11 @@ export {
   warcMandatoryFieldsRule,
   warcMembersIndependentRule,
   warcPayloadDigestRule,
+  warcRecordRelationsRule,
   warcRecordStructureRule,
   warcRecordingCompleteRule,
   warcRevisitRule,
   warcSegmentationRule,
   warcStorageStoreRule,
+  warcTruncatedRule,
 };

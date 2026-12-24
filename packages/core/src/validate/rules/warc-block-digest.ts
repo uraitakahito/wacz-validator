@@ -8,7 +8,7 @@
  *
  * 照らし方は `warc/payload-digest` と同じ（`wacz/digest.ts` の `checkLabelledDigest`）: Node の crypto で
  * 計算できる algorithm をみな照らし、値は Base16 と Base32 のどちらでも読む。計算できない algorithm
- * （XXH3・BLAKE3 など）と `algorithm:value` の形でない値は、照らしていないことを info で告げる（形の崩れは
+ * （XXH3・BLAKE3 など）は、照らしていないことを info で告げる。`algorithm:value` の形でない値は見ない（形の崩れは
  * `warc/field-values` が言う）。
  *
  * 照らすのは走査（`warc11-scan.ts`）で、記録を読んだ時に 1 度だけ。block の bytes は持たず、結果だけを
@@ -49,7 +49,8 @@ export const warcBlockDigestRule: ValidationRule = {
     for (const file of await scanWarcFiles(wacz)) {
       for (const record of file.records) {
         const digest = record.blockDigest;
-        if (digest === undefined) continue;
+        // `algorithm:value` の形でない値は `warc/field-values` が言う。
+        if (digest === undefined || digest.declared.indexOf(":") <= 0) continue;
         const location = { entry: record.entry, offset: record.offset };
         const type = recordType(record) ?? "unknown";
         if (digest.verdict.kind === "unverified") {

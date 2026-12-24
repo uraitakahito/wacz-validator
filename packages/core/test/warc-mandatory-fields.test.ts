@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { renderJson } from "../src/render/json.js";
 import type { RuleProfile } from "../src/validate/domain.js";
 import type { FixtureOptions } from "./fixtures/generator.js";
-import { firedWarc11Rules, reportFor, warc11Issues } from "./fixtures/warc11.js";
+import { firedWarc11Rules, rawRecord, reportFor, warc11Issues } from "./fixtures/warc11.js";
 
 const RULE = "warc/mandatory-fields";
 const RESPONSE = { uri: "https://site.test/a", mime: "text/html", body: "<p>a</p>" };
@@ -106,5 +106,55 @@ describe("warc/mandatory-fields", () => {
     expect(messages("en")[3]).toBe("WARC record #5 has no WARC-Date, which every record must have (and 2 more like this in the same file)");
     expect(messages("en")[0]).toBe("WARC record #2 has no WARC-Date, which every record must have");
     expect(messages("ja")[3]).toBe("WARC 記録 #5 に WARC-Date が無い —— すべての記録に要る欄（同じ本にほか 2 件）");
+  });
+});
+
+describe("warc/mandatory-fields の勧められた欄", () => {
+  const RULE_KEY = "warc/mandatory-fields";
+  const recommended = async (options: FixtureOptions, profile: RuleProfile = "spec"): Promise<string[]> =>
+    warc11Issues(await reportFor(options, profile))
+      .filter((i) => i.rule === RULE_KEY)
+      .map((i) => [i.severity, i.messageKey.slice(RULE_KEY.length + 1), i.params?.["type"]].join(" "));
+  const RESPONSE = { uri: "https://site.test/", mime: "text/html", body: "<p>ok</p>" };
+
+  it("http(s) の応答・要求に WARC-IP-Address が無ければ、どの profile でも info（この rule だけ）", async () => {
+    const options: FixtureOptions = {
+      warcResponses: [RESPONSE],
+      warcRequests: [{ uri: "https://site.test/" }],
+      warcRecordPatches: [
+        { index: 1, set: { "WARC-IP-Address": null } },
+        { index: 2, set: { "WARC-IP-Address": null } },
+      ],
+    };
+    for (const profile of ["spec", "browserhive", "lenient"] as const) {
+      expect(await recommended(options, profile), profile).toEqual(["info ip-address-missing response", "info ip-address-missing request"]);
+    }
+    expect(firedWarc11Rules(await reportFor(options))).toEqual([RULE_KEY]);
+  });
+
+  it("WARC-IP-Address の在る応答と、http(s) でない応答には言わない", async () => {
+    expect(await recommended({ warcResponses: [RESPONSE] })).toEqual([]);
+    const ftp = { warcResponses: [{ ...RESPONSE, uri: "ftp://site.test/a" }], warcRecordPatches: [{ index: 1, set: { "WARC-IP-Address": null } }] };
+    expect(await recommended(ftp)).toEqual([]);
+  });
+
+  it("conversion に WARC-Refers-To が無ければ info（browserhive で warning）", async () => {
+    const conversion = (refersTo: string[]): Buffer =>
+      rawRecord(
+        [
+          "WARC/1.1",
+          "WARC-Type: conversion",
+          "WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-000000000990>",
+          "WARC-Date: 2026-05-13T00:00:00Z",
+          "WARC-Target-URI: https://site.test/doc.pdf",
+          ...refersTo,
+          "Content-Type: text/plain",
+          "Content-Length: 4",
+        ],
+        "text",
+      );
+    expect(await recommended({ warcRawMembers: [conversion([])] })).toEqual(["info refers-to-missing conversion"]);
+    expect(await recommended({ warcRawMembers: [conversion([])] }, "browserhive")).toEqual(["warning refers-to-missing conversion"]);
+    expect(await recommended({ warcRawMembers: [conversion(["WARC-Refers-To: <urn:uuid:00000000-0000-0000-0000-000000000200>"])] })).toEqual([]);
   });
 });

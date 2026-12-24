@@ -23,10 +23,13 @@ const RICH: FixtureOptions = {
   warcRevisits: [
     {
       uri: URI,
-      payloadDigest: "sha256:AKHYCAGIN35Z6VJCEI6PWPKOKV244246G6CMPBDKI4MEL7CU54NQ",
+      payloadDigest: `sha256:${"ab".repeat(32)}`,
       refersTo: responseRecordId(0),
       refersToTargetUri: URI,
       refersToDate: "2026-05-13T00:00:00Z",
+      // 応答の見出しを残し、重複を省いた切り詰めとして length を書く（§6.7.2 の勧めと shall）。
+      block: "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n",
+      truncated: "length",
     },
     {
       uri: URI,
@@ -36,7 +39,8 @@ const RICH: FixtureOptions = {
       block: "HTTP/1.1 304 Not Modified\r\n\r\n",
     },
   ],
-  warcSegmented: [{ uri: "https://site.test/big", parts: ["first part, ", "second part, ", "last part"] }],
+  // 分割の列の先頭は新しい本の頭（warcinfo の後）に置く（§7）。
+  extraWarcs: [{ name: "data-001.warc.gz", segmented: [{ uri: "https://site.test/big", parts: ["first part, ", "second part, ", "last part"] }] }],
 };
 
 describe("WARC 1.1 の rule は形の正しい標本に何も言わない", () => {

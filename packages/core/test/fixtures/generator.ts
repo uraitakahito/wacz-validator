@@ -457,9 +457,16 @@ export interface WarcResponseSpec {
   date?: string;
 }
 
+/**
+ * 生成器が既定で振る `WARC-Record-ID`。主の本（`file` が 0）は `<urn:uuid:00000000-0000-0000-0000-<n>>` で、`extraWarcs` の
+ * i 番目の本は 4 つ目の組を i + 1（16 進）にする。本ごとに同じ番号から振るので、組を分けないと本を跨いで ID が重なる
+ * （WARC 1.1 §5.2 は ID を大域で一意とする。`warc/record-relations.duplicate-id`）。
+ */
+export const generatedRecordId = (n: number, file = 0): string =>
+  `<urn:uuid:00000000-0000-0000-${file.toString(16).padStart(4, "0")}-${String(n).padStart(12, "0")}>`;
+
 /** `warcResponses` の `idx` 番目の応答の `WARC-Record-ID`。metadata の `refersTo` に渡す。 */
-export const responseRecordId = (idx: number): string =>
-  `<urn:uuid:00000000-0000-0000-0000-${String(idx + 200).padStart(12, "0")}>`;
+export const responseRecordId = (idx: number, file = 0): string => generatedRecordId(idx + 200, file);
 
 /** `warcRequests` の 1 件。本文は持たない。 */
 export interface WarcRequestSpec {
@@ -492,8 +499,7 @@ export interface WarcResourceSpec {
 }
 
 /** `warcResources` の `idx` 番目の resource の `WARC-Record-ID`。metadata の `refersTo` に渡す。 */
-export const resourceRecordId = (idx: number): string =>
-  `<urn:uuid:00000000-0000-0000-0000-${String(idx + 700).padStart(12, "0")}>`;
+export const resourceRecordId = (idx: number, file = 0): string => generatedRecordId(idx + 700, file);
 
 /** 中身を指定した `WARC-Type: metadata` の記録 1 件（`warcMetadata`・`ExtraWarcSpec.metadata`）。 */
 export interface WarcMetadataSpec {
@@ -529,6 +535,11 @@ export interface ExtraWarcSpec {
   requests?: WarcRequestSpec[];
   resources?: WarcResourceSpec[];
   metadata?: WarcMetadataSpec[];
+  /**
+   * 分割の列（`warcSegmented` と同じ）。WARC 1.1 §7 は列の先頭の記録を新しい本の頭（warcinfo の後）に置けと言うので、
+   * 応答などと同じ本に入れたくない時に使う。
+   */
+  segmented?: WarcSegmentedSpec[];
   /** 本の末尾に足す生の member（`warcRawMembers` と同じ）。 */
   rawMembers?: Buffer[];
 }
@@ -587,8 +598,7 @@ export interface WarcSegmentedSpec {
 }
 
 /** 分割の列の n 番目（0 始まり）の記録の `WARC-Record-ID`。 */
-export const segmentRecordId = (idBase: number, n: number): string =>
-  `<urn:uuid:00000000-0000-0000-0000-${String(idBase + n).padStart(12, "0")}>`;
+export const segmentRecordId = (idBase: number, n: number, file = 0): string => generatedRecordId(idBase + n, file);
 
 /** 組み立てた WARC の各メンバ (gzip 1 つ = レコード 1 つ) の位置。 */
 export interface WarcRecordInfo {
@@ -615,16 +625,16 @@ export interface WarcRecordInfo {
  * revisit・conversion だけ）ので、§5.9 に従い `WARC-Payload-Digest` は書かない。BrowserHive の
  * warcinfo と同じ形。
  */
-const buildWarcInfoBytes = (software: string, filename?: string, lines: readonly string[] = []): Buffer => {
+const buildWarcInfoBytes = (software: string, filename?: string, lines: readonly string[] = [], file = 0): Buffer => {
   const body = [`software: ${software}`, ...lines].map((line) => `${line}\r\n`).join("");
   const bodyBuf = Buffer.from(body, "utf-8");
   const headers = [
     "WARC/1.1",
     "WARC-Type: warcinfo",
-    "WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-000000000001>",
+    `WARC-Record-ID: ${generatedRecordId(1, file)}`,
     "WARC-Date: 2026-05-13T00:00:00Z",
     ...(filename === undefined ? [] : [`WARC-Filename: ${filename}`]),
-    `WARC-Block-Digest: ${sha256Base32(bodyBuf)}`,
+    `WARC-Block-Digest: ${sha256Hex(bodyBuf)}`,
     `Content-Length: ${String(bodyBuf.byteLength)}`,
     "Content-Type: application/warc-fields",
     "",
@@ -643,6 +653,7 @@ const buildWarcInfoBytes = (software: string, filename?: string, lines: readonly
 const buildIncompleteMetadataBytes = (
   idx: number,
   opts: { resourceType?: string; blockedReason?: string } = {},
+  file = 0,
 ): Buffer => {
   const lines = ["incomplete: true", "reason: loadingFailed"];
   if (opts.resourceType !== undefined) lines.push(`resourceType: ${opts.resourceType}`);
@@ -651,7 +662,7 @@ const buildIncompleteMetadataBytes = (
   const headers = [
     "WARC/1.1",
     "WARC-Type: metadata",
-    `WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-${String(idx + 100).padStart(12, "0")}>`,
+    `WARC-Record-ID: ${generatedRecordId(idx + 100, file)}`,
     "WARC-Date: 2026-05-13T00:00:00Z",
     `WARC-Target-URI: https://tracker.test/req/${String(idx)}`,
     "Content-Type: application/warc-fields",
@@ -663,13 +674,13 @@ const buildIncompleteMetadataBytes = (
 };
 
 /** 本文を `fields` の `key: value` の行で組んだ `WARC-Type: metadata` レコードを 1 件組み立てる。 */
-const buildFieldsMetadataBytes = (idx: number, spec: WarcMetadataSpec): Buffer => {
+const buildFieldsMetadataBytes = (idx: number, spec: WarcMetadataSpec, file = 0): Buffer => {
   const lines = Object.entries(spec.fields).map(([k, v]) => `${k}: ${v}`);
   const body = Buffer.from(`${lines.join("\r\n")}\r\n`, "utf-8");
   const headers = [
     "WARC/1.1",
     "WARC-Type: metadata",
-    `WARC-Record-ID: <urn:uuid:00000000-0000-0000-0000-${String(idx).padStart(12, "0")}>`,
+    `WARC-Record-ID: ${generatedRecordId(idx, file)}`,
     `WARC-Date: ${spec.date ?? "2026-05-13T00:00:00Z"}`,
     ...(spec.uri === undefined ? [] : [`WARC-Target-URI: ${spec.uri}`]),
     ...(spec.refersTo === undefined ? [] : [`WARC-Refers-To: ${spec.refersTo}`]),
@@ -682,14 +693,14 @@ const buildFieldsMetadataBytes = (idx: number, spec: WarcMetadataSpec): Buffer =
 };
 
 /** `payloadDigestBad` が最初の応答に書く、実体と合わない digest。 */
-const BAD_PAYLOAD_DIGEST = "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const BAD_PAYLOAD_DIGEST = `sha256:${"0".repeat(64)}`;
 
 /**
  * `WARC-Type: response` レコードを 1 件組み立てる。形は BrowserHive の書く応答と
  * 同じ: WARC の見出し → 空行 → HTTP の状態行と見出し → 空行 → entity body → `\r\n\r\n`。
  * `WARC-Payload-Digest` は entity body の sha256 (rule `warc/payload-digest` が pass する)。
  */
-const buildResponseBytes = (idx: number, spec: WarcResponseSpec, badDigest = false): Buffer => {
+const buildResponseBytes = (idx: number, spec: WarcResponseSpec, badDigest = false, file = 0): Buffer => {
   const body = typeof spec.body === "string" ? Buffer.from(spec.body, "utf-8") : spec.body;
   const status = spec.status ?? 200;
   const http = Buffer.concat([
@@ -708,10 +719,11 @@ const buildResponseBytes = (idx: number, spec: WarcResponseSpec, badDigest = fal
   const headers = [
     "WARC/1.1",
     "WARC-Type: response",
-    `WARC-Record-ID: ${spec.recordId ?? responseRecordId(idx)}`,
+    `WARC-Record-ID: ${spec.recordId ?? responseRecordId(idx, file)}`,
     `WARC-Date: ${spec.date ?? "2026-05-13T00:00:00Z"}`,
     `WARC-Target-URI: ${spec.uri}`,
-    `WARC-Payload-Digest: ${badDigest ? BAD_PAYLOAD_DIGEST : sha256Base32(body)}`,
+    `WARC-Payload-Digest: ${badDigest ? BAD_PAYLOAD_DIGEST : sha256Hex(body)}`,
+    `WARC-IP-Address: ${GENERATOR_IP_ADDRESS}`,
     ...(spec.truncated === undefined ? [] : [`WARC-Truncated: ${spec.truncated}`]),
     "Content-Type: application/http;msgtype=response",
     `Content-Length: ${String(http.byteLength)}`,
@@ -725,7 +737,7 @@ const buildResponseBytes = (idx: number, spec: WarcResponseSpec, badDigest = fal
  * `WARC-Type: request` レコードを 1 件組み立てる。WARC の見出し → 空行 → HTTP の要求行と
  * 見出し → 空行。本文は持たない。
  */
-const buildRequestBytes = (idx: number, spec: WarcRequestSpec): Buffer => {
+const buildRequestBytes = (idx: number, spec: WarcRequestSpec, file = 0): Buffer => {
   const url = new URL(spec.uri);
   const http = Buffer.from(
     [
@@ -740,10 +752,11 @@ const buildRequestBytes = (idx: number, spec: WarcRequestSpec): Buffer => {
   const headers = [
     "WARC/1.1",
     "WARC-Type: request",
-    `WARC-Record-ID: ${spec.recordId ?? `<urn:uuid:00000000-0000-0000-0000-${String(idx + 800).padStart(12, "0")}>`}`,
+    `WARC-Record-ID: ${spec.recordId ?? generatedRecordId(idx + 800, file)}`,
     `WARC-Date: ${spec.date ?? "2026-05-13T00:00:00Z"}`,
     `WARC-Target-URI: ${spec.uri}`,
     ...(spec.concurrentTo === undefined ? [] : [`WARC-Concurrent-To: ${spec.concurrentTo}`]),
+    `WARC-IP-Address: ${GENERATOR_IP_ADDRESS}`,
     "Content-Type: application/http;msgtype=request",
     `Content-Length: ${String(http.byteLength)}`,
     "",
@@ -757,13 +770,13 @@ const buildRequestBytes = (idx: number, spec: WarcRequestSpec): Buffer => {
  * で、payload も block なので 2 つの digest は同じ値（`warc/payload-digest` が pass する）。`WARC-Concurrent-To` は
  * 書かない。
  */
-const buildResourceBytes = (idx: number, spec: WarcResourceSpec): Buffer => {
+const buildResourceBytes = (idx: number, spec: WarcResourceSpec, file = 0): Buffer => {
   const body = typeof spec.body === "string" ? Buffer.from(spec.body, "utf-8") : spec.body;
-  const digest = sha256Base32(body);
+  const digest = sha256Hex(body);
   const headers = [
     "WARC/1.1",
     "WARC-Type: resource",
-    `WARC-Record-ID: ${spec.recordId ?? resourceRecordId(idx)}`,
+    `WARC-Record-ID: ${spec.recordId ?? resourceRecordId(idx, file)}`,
     `WARC-Target-URI: ${spec.uri}`,
     `WARC-Date: ${spec.date ?? "2026-05-13T00:00:00Z"}`,
     `Content-Type: ${spec.contentType ?? "text/html; charset=utf-8"}`,
@@ -780,13 +793,13 @@ const buildResourceBytes = (idx: number, spec: WarcResourceSpec): Buffer => {
 const REVISIT_IDENTICAL_PAYLOAD_DIGEST = "http://netpreserve.org/warc/1.1/revisit/identical-payload-digest";
 
 /** `WARC-Type: revisit` の記録を 1 件組み立てる。block を渡さなければ block 無し（`Content-Length: 0`）。 */
-const buildRevisitBytes = (idx: number, spec: WarcRevisitSpec): Buffer => {
+const buildRevisitBytes = (idx: number, spec: WarcRevisitSpec, file = 0): Buffer => {
   const block = Buffer.from(spec.block ?? "", "utf-8");
   const profile = spec.profile === undefined ? REVISIT_IDENTICAL_PAYLOAD_DIGEST : spec.profile;
   const headers = [
     "WARC/1.1",
     "WARC-Type: revisit",
-    `WARC-Record-ID: ${spec.recordId ?? `<urn:uuid:00000000-0000-0000-0000-${String(idx + 900).padStart(12, "0")}>`}`,
+    `WARC-Record-ID: ${spec.recordId ?? generatedRecordId(idx + 900, file)}`,
     "WARC-Date: 2026-05-13T00:00:00Z",
     `WARC-Target-URI: ${spec.uri}`,
     ...(profile === null ? [] : [`WARC-Profile: ${profile}`]),
@@ -807,9 +820,9 @@ const buildRevisitBytes = (idx: number, spec: WarcRevisitSpec): Buffer => {
  * 分割の列（WARC 1.1 §7）を組み立てる。`parts[0]` が先頭の記録（元の type・`WARC-Segment-Number: 1`）、
  * 以降が continuation（`WARC-Segment-Origin-ID`・連番・最後に `WARC-Segment-Total-Length`）。
  */
-const buildSegmentedBytes = (spec: WarcSegmentedSpec, seriesIdx: number): Buffer[] => {
+const buildSegmentedBytes = (spec: WarcSegmentedSpec, seriesIdx: number, file = 0): Buffer[] => {
   const base = spec.idBase ?? 600 + seriesIdx * 20;
-  const originId = segmentRecordId(base, 0);
+  const originId = segmentRecordId(base, 0, file);
   const originType = spec.originType ?? "resource";
   const blocks = spec.parts.map((part) => Buffer.from(part, "utf-8"));
   const total = blocks.reduce((sum, block) => sum + block.byteLength, 0);
@@ -830,7 +843,7 @@ const buildSegmentedBytes = (spec: WarcSegmentedSpec, seriesIdx: number): Buffer
         : [
             "WARC/1.1",
             "WARC-Type: continuation",
-            `WARC-Record-ID: ${segmentRecordId(base, n)}`,
+            `WARC-Record-ID: ${segmentRecordId(base, n, file)}`,
             "WARC-Date: 2026-05-13T00:00:00Z",
             `WARC-Target-URI: ${spec.uri}`,
             `WARC-Segment-Origin-ID: ${originId}`,
@@ -904,13 +917,16 @@ const buildWarcGz = (
     segmented?: WarcSegmentedSpec[];
     rawMembers?: Buffer[];
     uncompressed?: boolean;
+    /** 既定の `WARC-Record-ID` の組（`generatedRecordId`）。主の本は 0、`extraWarcs` の i 番目は i + 1。 */
+    fileIndex?: number;
   },
 ): { bytes: Buffer; recordLength: number; offset: number; records: WarcRecordInfo[] } => {
+  const file = opts.fileIndex ?? 0;
   // 記録を積んだ順に並べる。`warcRecordPatches` の `index` はこの並びの位置。
   const raws: { raw: Buffer; info: Omit<WarcRecordInfo, "offset" | "length">; verbatim?: true }[] = [];
   if (opts.omitWarcinfo !== true) {
     raws.push({
-      raw: buildWarcInfoBytes(software, opts.warcinfoFilename, opts.warcinfoLines),
+      raw: buildWarcInfoBytes(software, opts.warcinfoFilename, opts.warcinfoLines, file),
       info: { type: "warcinfo" },
     });
   }
@@ -920,42 +936,42 @@ const buildWarcGz = (
   }
   (opts.responses ?? []).forEach((spec, i) => {
     raws.push({
-      raw: buildResponseBytes(i, spec, opts.payloadDigestBad && i === 0),
+      raw: buildResponseBytes(i, spec, opts.payloadDigestBad && i === 0, file),
       info: { type: "response", uri: spec.uri, mime: spec.mime, status: spec.status ?? 200 },
     });
   });
   // 要求レコードは応答の後ろ。索引には並べない。
   (opts.requests ?? []).forEach((spec, i) => {
-    raws.push({ raw: buildRequestBytes(i, spec), info: { type: "request", uri: spec.uri } });
+    raws.push({ raw: buildRequestBytes(i, spec, file), info: { type: "request", uri: spec.uri } });
   });
   // resource の記録は要求の後ろ。既定では索引に並ぶ。
   (opts.resources ?? []).forEach((spec, i) => {
     const mime = (spec.contentType ?? "text/html; charset=utf-8").split(";")[0]?.trim() ?? "";
     raws.push({
-      raw: buildResourceBytes(i, spec),
+      raw: buildResourceBytes(i, spec, file),
       info: { type: "resource", uri: spec.uri, mime, ...(spec.omitIndex === true && { omitIndex: true as const }) },
     });
   });
   // テスト用: 未完了 metadata を別 gzip member として連結。
   const plainCount = opts.incompleteRecords ?? 0;
   for (let i = 0; i < plainCount; i++) {
-    raws.push({ raw: buildIncompleteMetadataBytes(i), info: { type: "metadata" } });
+    raws.push({ raw: buildIncompleteMetadataBytes(i, undefined, file), info: { type: "metadata" } });
   }
   // リッチ版(resourceType / blockedReason 付き)は plain の後ろに連結。
   // idx は衝突しないよう plainCount からの連番にする。
   (opts.incompleteSpec ?? []).forEach((spec, i) => {
-    raws.push({ raw: buildIncompleteMetadataBytes(plainCount + i, spec), info: { type: "metadata" } });
+    raws.push({ raw: buildIncompleteMetadataBytes(plainCount + i, spec, file), info: { type: "metadata" } });
   });
   // 中身を指定した metadata は、さらにその後ろ。idx は衝突しないよう 500 から。
   (opts.metadata ?? []).forEach((spec, i) => {
-    raws.push({ raw: buildFieldsMetadataBytes(500 + i, spec), info: { type: "metadata" } });
+    raws.push({ raw: buildFieldsMetadataBytes(500 + i, spec, file), info: { type: "metadata" } });
   });
   // WARC 1.1 の rule の試験用: revisit・分割の列・生の member。どれも索引には並べない。
   (opts.revisits ?? []).forEach((spec, i) => {
-    raws.push({ raw: buildRevisitBytes(i, spec), info: { type: "revisit", uri: spec.uri } });
+    raws.push({ raw: buildRevisitBytes(i, spec, file), info: { type: "revisit", uri: spec.uri } });
   });
   (opts.segmented ?? []).forEach((spec, i) => {
-    for (const raw of buildSegmentedBytes(spec, i)) raws.push({ raw, info: { type: "segment", uri: spec.uri } });
+    for (const raw of buildSegmentedBytes(spec, i, file)) raws.push({ raw, info: { type: "segment", uri: spec.uri } });
   });
   for (const raw of opts.rawMembers ?? []) raws.push({ raw, info: { type: "raw" }, verbatim: true });
 
@@ -1039,29 +1055,12 @@ const indexLinesOf = (filename: string, records: readonly WarcRecordInfo[]): str
     .map((record) => buildResourceCdxjLine(filename, record))
     .join("");
 
-// sha256:<base32> 用ヘルパ — fixture generator を self-contained に
-// 保つために src/wacz/digest.ts のものをミラーしている。
-const sha256Base32 = (bytes: Buffer): string => {
-  const digest = createHash("sha256").update(bytes).digest();
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = 0;
-  let value = 0;
-  let out = "";
-  for (const b of digest) {
-    value = (value << 8) | b;
-    bits += 8;
-    while (bits >= 5) {
-      bits -= 5;
-      const ch = alphabet[(value >> bits) & 0x1f];
-      if (ch !== undefined) out += ch;
-    }
-  }
-  if (bits > 0) {
-    const ch = alphabet[(value << (5 - bits)) & 0x1f];
-    if (ch !== undefined) out += ch;
-  }
-  return `sha256:${out}`;
-};
+/**
+ * 応答と要求の `WARC-IP-Address`。文書の例に取ってある範囲（RFC 5737 の TEST-NET-1）の 1 つ。WARC 1.1 §6.3.2・§6.5.2 は
+ * http(s) の応答と要求に書くことを勧める（`warc/mandatory-fields.ip-address-missing`）。
+ */
+const GENERATOR_IP_ADDRESS = "192.0.2.1";
+
 
 const buildCdxjLine = (
   filename: string,
@@ -1099,6 +1098,12 @@ const buildPagesJsonl = (
 
 const buildFuzzyJson = (): string => `${JSON.stringify({ rules: [] }, null, 2)}\n`;
 
+/**
+ * sha256:<hex>（小文字の 16 進）。datapackage の hash と、WARC の digest（`WARC-Block-Digest`・`WARC-Payload-Digest`）の
+ * 両方に使う。BrowserHive は v34.0.0（WARC Profile 1.9.0）から WARC の digest もこの形で書き、注釈 #48・#80 も sha256 を
+ * Base16 で書くことを勧める（Base32 は padding の要る長さになる。`warc/field-values.digest-encoding`）。v0.57.0 までの
+ * 生成器は WARC の digest を Base32 で書いていた。
+ */
 const sha256Hex = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
@@ -1151,11 +1156,12 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
   const warcName = options.warcName ?? "data.warc.gz";
   const cdxjFilename = options.cdxjFilenameOverride ?? warcName;
   // 足す本。それぞれ主の本と同じ道で組む。
-  const extraWarcs = (options.extraWarcs ?? []).map((spec) => ({
+  const extraWarcs = (options.extraWarcs ?? []).map((spec, i) => ({
     name: spec.name,
     cdxjFilename: spec.cdxjFilename ?? spec.name,
     deflate: spec.deflate ?? false,
     warc: buildWarcGz(software, {
+      fileIndex: i + 1,
       payloadDigestBad: false,
       ...(spec.warcinfoFilename !== undefined && { warcinfoFilename: spec.warcinfoFilename }),
       ...(spec.warcinfoLines !== undefined && { warcinfoLines: spec.warcinfoLines }),
@@ -1165,6 +1171,7 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
       ...(spec.requests !== undefined && { requests: spec.requests }),
       ...(spec.resources !== undefined && { resources: spec.resources }),
       ...(spec.metadata !== undefined && { metadata: spec.metadata }),
+      ...(spec.segmented !== undefined && { segmented: spec.segmented }),
       ...(spec.rawMembers !== undefined && { rawMembers: spec.rawMembers }),
       ...(spec.uncompressed === true && { uncompressed: true }),
     }),

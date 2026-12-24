@@ -4,12 +4,12 @@
  * 記録の type に書いてはいけない欄が書かれていないか、同じ欄が繰り返されていないか。欄と type の
  * 対応は `warc11-fields.ts` の目録に在り、ここはその「禁止」の列と「繰り返してよい」の印を読むだけ:
  *
- *   - 禁止（§5.6〜§5.21 の「shall not be used」）: warcinfo の Target-URI・Concurrent-To・
+ *   - 禁止（§5.7〜§5.22 の「shall not be used」）: warcinfo の Target-URI・Concurrent-To・
  *     IP-Address・Refers-To・Warcinfo-ID、warcinfo 以外の Filename、revisit 以外の
  *     Refers-To-Target-URI・Refers-To-Date、continuation 以外の Segment-Origin-ID・
  *     Segment-Total-Length など
  *   - payload の定義が無い記録（warcinfo・metadata）の Payload-Digest と Identified-Payload-Type
- *     （§5.9・§5.18）。§6 で payload を定義しているのは response・resource・revisit・conversion だけ
+ *     （§5.9・§5.19）。§6 で payload を定義しているのは response・resource・revisit・conversion だけ
  *   - 繰り返し: 同じ記録に同じ欄は 1 つ（§5.1）。例外は WARC-Concurrent-To と、目録に無い拡張の欄
  *     （注釈 #95 は拡張の欄の繰り返しを認める）
  *   - revisit 以外の WARC-Profile は、仕様が「未定義」と言うだけで禁じてはいないので `info`

@@ -11,6 +11,10 @@
  *     切り詰めなので WARC-Truncated: length が在る（shall）
  *   - 勧める欄（recommended）: どちらの profile も WARC-Refers-To。identical-payload-digest では
  *     WARC-Refers-To-Target-URI と WARC-Refers-To-Date、server-not-modified では WARC-Refers-To-Date
+ *   - identical-payload-digest で Target-URI が http・https の revisit は、応答の見出しを block に残す（recommended。
+ *     「It is recommended that server response headers be preserved in the revisit record」）。block が空なら告げる
+ *
+ * Refers-To-Target-URI・Refers-To-Date が、Refers-To の指す記録と合うかは `warc/record-relations` が見る。
  *
  * WARC-Profile が無い revisit は `warc/mandatory-fields` が言う。値に `<>` が付いていれば
  * `warc/field-values` が言い、ここでは外して読む（注釈は読む側に外すことを勧める）。
@@ -38,7 +42,8 @@ type Kind =
   | "digest-missing"
   | "truncated-missing"
   | "truncated-not-length"
-  | "recommended-missing";
+  | "recommended-missing"
+  | "headers-not-kept";
 
 /** shall に反するもの。それ以外は勧めか告げるだけ。 */
 const MUST: ReadonlySet<Kind> = new Set(["digest-missing", "truncated-missing", "truncated-not-length"]);
@@ -95,6 +100,7 @@ export const warcRevisitRule: ValidationRule = {
         "warc/revisit.truncated-missing": "error",
         "warc/revisit.truncated-not-length": "error",
         "warc/revisit.recommended-missing": "warning",
+        "warc/revisit.headers-not-kept": "warning",
       },
       lenient: {
         "warc/revisit.digest-missing": "info",
@@ -125,6 +131,8 @@ export const warcRevisitRule: ValidationRule = {
             const truncated = fieldValue(record, "WARC-Truncated");
             if (truncated === undefined) report(bucket, record, "truncated-missing");
             else if (truncated.toLowerCase() !== "length") report(bucket, record, "truncated-not-length", { found: shown(truncated) });
+          } else if (/^https?:/i.test(stripAngleBrackets(fieldValue(record, "WARC-Target-URI") ?? ""))) {
+            report(bucket, record, "headers-not-kept");
           }
         }
         const absent = recommended.filter((name) => fieldValue(record, name) === undefined);

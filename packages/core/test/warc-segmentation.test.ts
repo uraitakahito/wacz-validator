@@ -84,3 +84,27 @@ describe("warc/segmentation", () => {
     expect(await found(options, "browserhive")).toEqual(["warning extra-fields 3"]);
   });
 });
+
+describe("warc/segmentation の先頭の置き場と type", () => {
+  it("同じ本の前に warcinfo でない記録が在れば origin-not-first（browserhive で error）", async () => {
+    const options: FixtureOptions = { warcResponses: [{ uri: "https://site.test/", mime: "text/html", body: "<p>a</p>" }], ...series() };
+    expect(await found(options)).toEqual(["warning origin-not-first 3"]);
+    expect(await found(options, "browserhive")).toEqual(["error origin-not-first 3"]);
+    expect(firedWarc11Rules(await reportFor(options))).toEqual([RULE]);
+  });
+
+  it("新しい本の頭（warcinfo の後）に置いた列には言わない", async () => {
+    const options: FixtureOptions = {
+      warcResponses: [{ uri: "https://site.test/", mime: "text/html", body: "<p>a</p>" }],
+      extraWarcs: [{ name: "data-001.warc.gz", segmented: [{ uri: URI, parts: PARTS }] }],
+    };
+    expect(await found(options)).toEqual([]);
+  });
+
+  it("response を分けても言わず、request・metadata などを分ければ info（browserhive で warning）", async () => {
+    expect(await found({ warcSegmented: [{ uri: URI, parts: PARTS, originType: "response" }] })).toEqual([]);
+    const request = series([{ index: 1, set: { "WARC-Type": "request", "Content-Type": "application/http;msgtype=request" } }]);
+    expect(await found(request)).toEqual(["info type-not-recommended 2"]);
+    expect(await found(request, "browserhive")).toEqual(["warning type-not-recommended 2"]);
+  });
+});

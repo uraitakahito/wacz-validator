@@ -25,6 +25,8 @@ export const WARC11_RULES: readonly string[] = [
   "warc/revisit",
   "warc/segmentation",
   "warc/block-digest",
+  "warc/record-relations",
+  "warc/truncated",
 ];
 
 /** 組んだ WACZ を、渡した profile で検証した報告。 */

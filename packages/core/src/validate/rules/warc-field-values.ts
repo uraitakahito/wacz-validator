@@ -6,20 +6,25 @@
  *
  *   - `<uri>`: Record-ID・Concurrent-To・Refers-To・Warcinfo-ID・Segment-Origin-ID（§5.2 ほか）
  *   - `<>` を付けない URI: Target-URI・Refers-To-Target-URI・Profile。1.1 で `uri` の文法から
- *     `<>` が外れた。読む側は外して読む（注釈）が、書く側は付けない
+ *     `<>` が外れた。読む側は外して読む（注釈）が、書く側は付けない。字は RFC 3986 の集まりの中（§5.14）
  *   - W3CDTF の UTC・小数は 1〜9 桁: Date・Refers-To-Date（§5.4）
  *   - 数: Segment-Number・Segment-Total-Length。Content-Length は `warc/record-structure` が見る
  *   - `algorithm:value`: Block-Digest・Payload-Digest。値に `=` と `/` を許す（errata #48）
  *   - IPv4 の dotted quad か RFC 4291 の IPv6（角括弧は付けない）: IP-Address
  *   - media-type（`;` の前後の空白を許す。errata #38）: Content-Type・Identified-Payload-Type
  *
- * 推奨に反するもの（digest の label の大文字・注釈 #80、RFC 5952 の正規形でない IPv6・注釈 #100）は
- * `info`。仕様が定義しない値（8 つ以外の WARC-Type、4 つ以外の WARC-Truncated）は拡張として
+ * 推奨に反するもの（digest の label の大文字・互換の label・Base16 と Base32 の書き方（注釈 #48・#80）、RFC 5952 の
+ * 正規形でない IPv6・注釈 #100）は `info`。仕様が定義しない値（8 つ以外の WARC-Type、4 つ以外の WARC-Truncated）は拡張として
  * 認められているので、どの profile でも `info`。
  *
  * Severity: 値の形が崩れていても wabac.js の再生はたいてい壊れないので、spec では `warning`。
  * BrowserHive は WARC 1.1 を名乗るので browserhive では `error`（推奨は `warning`）。
- * lenient では `info`。
+ * lenient では `info`。例外が 2 つ（CAPTURE-10 の計画で決めた）:
+ *   - `uri-not-rfc3986` は shall だが browserhive でも `warning`。ブラウザは WHATWG URL の決まりで query の `|`・`{`・`}` を
+ *     そのまま書き、BrowserHive も CDP の URL をそのまま書く見込み（CAPTURE-589 で確かめる）。直ったら `error` に上げる
+ *   - `digest-compat-label`・`digest-encoding` は browserhive でも `info`。BrowserHive の digest の書き方は
+ *     `browserhive/digest-form` が言う（WARC Profile 1.9.0 から error）。warning にすると、同じ事を 2 本で言い、1.8.0 までの
+ *     本（sha256 を padding なしの Base32 で書いた）には、その版の決まりに無い warning が出る
  *
  * Spec: https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#named-fields
  */
@@ -61,6 +66,8 @@ export const warcFieldValuesRule: ValidationRule = {
         "warc/field-values.media-type-form": "error",
         "warc/field-values.digest-label-uppercase": "warning",
         "warc/field-values.ip-not-canonical": "warning",
+        // shall だが、ブラウザの書く URL（WHATWG）に当たるので error にしない（CAPTURE-10・CAPTURE-589）。
+        "warc/field-values.uri-not-rfc3986": "warning",
       },
       lenient: {
         "warc/field-values.empty": "info",
@@ -75,6 +82,7 @@ export const warcFieldValuesRule: ValidationRule = {
         "warc/field-values.ip-brackets": "info",
         "warc/field-values.ip-form": "info",
         "warc/field-values.media-type-form": "info",
+        "warc/field-values.uri-not-rfc3986": "info",
       },
     },
   },
