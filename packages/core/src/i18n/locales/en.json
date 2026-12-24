@@ -411,6 +411,8 @@
   "multi-wacz/members-are-wacz.nested": "{entry} is itself a multi-wacz-package bundle; nesting goes one level only",
   "multi-wacz/members-are-wacz.no-datapackage": "{entry} has no datapackage.json",
   "multi-wacz/members-are-wacz.not-zip": "{entry} cannot be opened as a WACZ ({reason})",
+  "multi-wacz/members-stored.no-resources": "datapackage.json has no resources, or an empty list: the bundle holds no WACZ",
+  "multi-wacz/members-stored.bad-row": "row {index} of datapackage.json resources has no path",
   "multi-wacz/members-stored.compressed": "{entry} is compressed (method {method}); an inner WACZ must be stored uncompressed (a compressed entry cannot be read by range)",
   "multi-wacz/members-stored.desc": "multi-wacz-package: each WACZ named in the outer resources is in the zip and stored uncompressed (STORE), because readers open inner WACZ files by range",
   "multi-wacz/members-stored.missing": "{entry} is listed in datapackage.json resources but is not in the zip",

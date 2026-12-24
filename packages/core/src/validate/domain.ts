@@ -542,13 +542,23 @@ export interface RuleResult {
  * 包んだ束の中の WACZ 1 本の報告 (CAPTURE-33)。`report` は葉の WACZ と同じ形で、`source` は外の source に
  * `#!/<path>` を足した物。中の指摘の `location.entry` は、中の WACZ の中の path。
  */
-export interface MemberReport {
-  /** 外の `resources[].name`。 */
-  name: string;
-  /** 外の `resources[].path` (外の zip の中の entry の名)。 */
-  path: string;
-  report: Report;
-}
+export type MemberReport =
+  | {
+      /** 外の `resources[].name`。 */
+      name: string;
+      /** 外の `resources[].path` (外の zip の中の entry の名)。 */
+      path: string;
+      report: Report;
+    }
+  | {
+      name: string;
+      path: string;
+      /**
+       * 開けたが、見る途中で読めなかった (中の local header が壊れている など)。その 1 本は `summary.failed` に 1 と
+       * 数え、残りの中は続けて見る。
+       */
+      error: string;
+    };
 
 // #region report
 export interface Report {

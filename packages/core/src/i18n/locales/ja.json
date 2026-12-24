@@ -411,6 +411,8 @@
   "multi-wacz/members-are-wacz.nested": "{entry} もまた multi-wacz-package の束。入れ子は 1 段まで",
   "multi-wacz/members-are-wacz.no-datapackage": "{entry} に datapackage.json が無い",
   "multi-wacz/members-are-wacz.not-zip": "{entry} を WACZ として開けない ({reason})",
+  "multi-wacz/members-stored.no-resources": "datapackage.json の resources が無いか空。包んだ束に中の WACZ が 1 本も無い",
+  "multi-wacz/members-stored.bad-row": "datapackage.json の resources の {index} 行目に path が無い",
   "multi-wacz/members-stored.compressed": "{entry} は圧縮されている (method {method})。中の WACZ は無圧縮で入れる必要がある(圧縮した entry の途中は範囲で読めない)",
   "multi-wacz/members-stored.desc": "multi-wacz-package: 外の resources が指す中の WACZ が zip に在り、無圧縮(STORE)で入っているか(読み手は中の WACZ を範囲で読むため)",
   "multi-wacz/members-stored.missing": "{entry} は datapackage.json の resources に在るが、zip に無い",

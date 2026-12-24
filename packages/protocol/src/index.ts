@@ -187,11 +187,18 @@ export interface WireRuleResult extends Omit<RuleResult, "docs"> {
 }
 
 /** daemon が返す解決済み Report(renderJson 出力に対応)。 */
-export interface WireReport extends Omit<Report, "issues" | "warcinfo" | "rules"> {
+export interface WireReport extends Omit<Report, "issues" | "warcinfo" | "rules" | "members"> {
   issues: WireIssue[];
   rules: WireRuleResult[];
   warcinfo?: WireWarcinfoRecord[];
+  /** 包んだ束の外だけ (CAPTURE-33)。中の報告も、字を解いた形 (`WireReport`)。読めなかった 1 本は `error` を持つ。 */
+  members?: WireMemberReport[];
 }
+
+/** 包んだ束の中の WACZ 1 本。見られた物は `report`、開けたが読めなかった物は `error`。 */
+export type WireMemberReport =
+  | { name: string; path: string; report: WireReport }
+  | { name: string; path: string; error: string };
 
 export type RpcErrorCode = "openFailed" | "engineFailed" | "badRequest";
 export interface RpcError {

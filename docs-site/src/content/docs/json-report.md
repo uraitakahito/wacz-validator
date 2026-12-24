@@ -231,7 +231,11 @@ WACZ nested one level only) run on the outside, and the leaf rules are recorded 
 
 - `report` has the same shape as for a leaf WACZ. Its `source` is the outer source with `#!/<path>` appended, and an
   inner issue's `location.entry` is a path inside the inner WACZ.
-- The outer `summary` counts include the inner ones (so the CLI's exit code also catches inner errors).
+- The outer `summary` counts include the inner ones (so the CLI's exit code also catches inner errors). The outer
+  `issues` and `rules` do not include the inner ones, so a bundle can have an empty `issues` and a non-zero
+  `summary.failed`; the inner issues are in `members[].report.issues`.
+- An inner WACZ that opened but could not be read through (a broken local header, for instance) carries `error` (a
+  one-line reason) instead of `report`, and counts as 1 in `summary.failed`. The other inner WACZ files are still checked.
 - An entry that could not be opened, or was compressed, is not in `members`; the outer `multi-wacz/*` rules report it.
 - A leaf WACZ's JSON has no `members` key, and the bundle rules are `excluded` there.
 
@@ -252,7 +256,8 @@ that did not run.
   (`multi-wacz/*` on a leaf WACZ). `skipped` is the same rule as in
   [`skipped`](#skipped--recording-what-was-not-looked-at), with its `reason` (and `range` for `profile-version`).
   Both have all counts at 0.
-- The counts add up to `summary.failed`, `summary.warnings` and `summary.info`.
+- The counts add up to `summary.failed`, `summary.warnings` and `summary.info` (for a bundle, together with those of
+  `members`).
 - In the JSON that wacz-validator prints, `description` (the rule's
   explanation in the requested language) is added, and `docs` is folded to one
   URL per link, the same way as on an issue. A client can show the list without

@@ -221,7 +221,11 @@ wabac.js と Browsertrix の Collection の download の形）では、外には
 
 - `report` は葉の WACZ と同じ形です。`source` は外の source に `#!/<path>` を足した物で、中の issue の
   `location.entry` は中の WACZ の中の path です。
-- 外の `summary` の数は、中の数を足した物です（CLI の終了コードは中の誤りも拾います）。
+- 外の `summary` の数は、中の数を足した物です（CLI の終了コードは中の誤りも拾います）。外の `issues`・`rules`
+  には中の物は入らないので、束では `issues` が空でも `summary.failed` が 0 でないことがあります。中の指摘は
+  `members[].report.issues` にあります。
+- 開けたが見る途中で読めなかった 1 本（中の local header が壊れている など）は、`report` の代わりに `error`（訳の 1 行）を
+  持ち、`summary.failed` に 1 と数えます。ほかの中は続けて見ます。
 - 開けなかった・圧縮していた entry は `members` に載らず、外の `multi-wacz/*` が言います。
 - 葉の WACZ の JSON には `members` の key は出ません。束の規則は、葉の WACZ では `excluded` です。
 
@@ -240,7 +244,7 @@ rule の全部を、登録の順に 1 本 1 行で載せます。走らせなか
   BrowserHive の rule）と、この WACZ の形には無い rule（葉の WACZ での `multi-wacz/*`）です。`skipped` は
   [`skipped`](#skipped--見なかったものを書く) と同じ rule で、`reason`（`profile-version` なら `range` も）を
   持ちます。どちらも数は全部 0 です。
-- 数を足すと `summary.failed`・`summary.warnings`・`summary.info` に合います。
+- 数を足すと `summary.failed`・`summary.warnings`・`summary.info` に合います（包んだ束では、`members` の分も足した値です）。
 - wacz-validator が出す JSON では、`description`（頼まれた言語での rule の説明）が付き、`docs` は
   issue と同じく 1 本の URL に畳まれます。表示する側は、自分の辞書を持たずに一覧を出せます。
 

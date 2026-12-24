@@ -132,8 +132,10 @@ export const runValidation = async (
         return false;
       });
 
-  const [perRule, stats, warcinfo] = await Promise.all([
-    Promise.all(
+  // 1 つが投げても、ほかの読みが終わるのを待ってから投げる。待たずに投げると、読み手を閉じる所 (呼ぶ側の
+  // close・包んだ束の外) が「読みの途中」で断られる (CAPTURE-33)
+  const settled = await Promise.allSettled([
+    allSettledOrThrow(
       runRules.map(async (rule) => {
         const result = await rule.run(wacz);
         // `Result<Issue[], never>` は ok 分岐しか取りえないが、strict
@@ -146,6 +148,12 @@ export const runValidation = async (
     // 報告の warcinfo の欄。rule と同じ走査（reader ごとに 1 度）を使うので、本を読み直さない。
     collectWarcinfo(wacz),
   ]);
+  for (const one of settled) if (one.status === "rejected") throw one.reason;
+  const [perRule, stats, warcinfo] = settled.map((one) => (one as PromiseFulfilledResult<unknown>).value) as [
+    Issue[][],
+    Awaited<ReturnType<typeof computeStats>>,
+    Awaited<ReturnType<typeof collectWarcinfo>>,
+  ];
 
   // `Issue[][]`(rule ごとの箱)を 1 本の列に均す。空の箱は消え、1 つの rule が
   // 複数出したものは並んで入る。
@@ -297,6 +305,9 @@ const memberReports = async (wacz: WaczReader, opts: RunOptions): Promise<Member
     try {
       const result = await runValidation(inner, { ...opts, nested: true });
       if (result.ok) out.push({ name: member.name, path: member.path, report: result.value });
+    } catch (cause) {
+      // 1 本が読めなくても、束の報告とほかの中は失わない
+      out.push({ name: member.name, path: member.path, error: (cause as Error).message });
     } finally {
       await inner.close();
     }
@@ -306,16 +317,27 @@ const memberReports = async (wacz: WaczReader, opts: RunOptions): Promise<Member
 
 /**
  * 外の数に、中の WACZ の数を足す。CLI の終了コードは `summary.failed` で決まるので、中の誤りも束の誤りに数える。
- * `durationMs` は外の物のまま (中を見る時間も入っている)。
+ * 読めなかった 1 本は failed に 1 と数える。`durationMs` は外の物のまま (中を見る時間も入っている)。外の `issues`・
+ * `rules` には中の物は入らない (中の指摘は `members[].report.issues`)。
  */
 const addMembers = (summary: ReportSummary, members: readonly MemberReport[]): ReportSummary =>
   members.reduce(
-    (sum, { report }) => ({
-      ...sum,
-      passed: sum.passed + report.summary.passed,
-      failed: sum.failed + report.summary.failed,
-      warnings: sum.warnings + report.summary.warnings,
-      info: sum.info + report.summary.info,
-    }),
+    (sum, member) =>
+      "report" in member
+        ? {
+            ...sum,
+            passed: sum.passed + member.report.summary.passed,
+            failed: sum.failed + member.report.summary.failed,
+            warnings: sum.warnings + member.report.summary.warnings,
+            info: sum.info + member.report.summary.info,
+          }
+        : { ...sum, failed: sum.failed + 1 },
     summary,
   );
+
+/** みな終わるのを待ってから、1 つでも投げていれば最初の誤りを投げる (`Promise.all` は最初の誤りで待たずに投げる)。 */
+const allSettledOrThrow = async <T>(promises: readonly Promise<T>[]): Promise<T[]> => {
+  const settled = await Promise.allSettled(promises);
+  for (const one of settled) if (one.status === "rejected") throw one.reason;
+  return settled.map((one) => (one as PromiseFulfilledResult<T>).value);
+};

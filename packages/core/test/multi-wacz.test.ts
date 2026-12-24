@@ -15,7 +15,9 @@ import { parseProfileSelector } from "@wacz-validator/contract";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runValidation } from "../src/validate/engine.js";
 import { DEFAULT_RULES } from "../src/validate/rules/index.js";
-import type { Report } from "../src/validate/domain.js";
+import type { MemberReport, Report, ValidationRule } from "../src/validate/domain.js";
+import { renderJson } from "../src/render/json.js";
+import { packageNameOf } from "../src/validate/package-name.js";
 import { WaczReader } from "../src/wacz/reader.js";
 import { fileTransport } from "../src/wacz/transport.js";
 import { buildWacz } from "./fixtures/generator.js";
@@ -71,14 +73,22 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-const validate = async (bytes: Buffer, profile = "spec"): Promise<Report> => {
+/** 見られた中の報告 (読めなかった 1 本は undefined)。 */
+const reportOf = (member: MemberReport | undefined): Report | undefined =>
+  member !== undefined && "report" in member ? member.report : undefined;
+
+const validate = async (
+  bytes: Buffer,
+  profile = "spec",
+  rules: readonly ValidationRule[] = DEFAULT_RULES,
+): Promise<Report> => {
   const path = join(dir, `b${String(n++)}.wacz`);
   await writeFile(path, bytes);
   const reader = await WaczReader.open(fileTransport(path as never));
   try {
     const selector = parseProfileSelector(profile);
     if (selector === null) throw new Error("bad selector");
-    const result = await runValidation(reader, { validatorVersion: "0.0.0", rules: DEFAULT_RULES, profile: selector });
+    const result = await runValidation(reader, { validatorVersion: "0.0.0", rules, profile: selector });
     if (!result.ok) throw new Error("unreachable");
     return result.value;
   } finally {
@@ -101,15 +111,15 @@ describe("multi-wacz-package", () => {
     }
     expect(outcome.get("wacz/required-files")).toMatchObject({ outcome: "skipped", reason: "multi-wacz-package" });
     expect(report.skipped?.every((s) => s.reason === "multi-wacz-package")).toBe(true);
-    expect(report.members?.map((m) => [m.name, m.path, m.report.source])).toEqual([
+    expect(report.members?.map((m) => [m.name, m.path, reportOf(m)?.source])).toEqual([
       ["a.wacz", "a.wacz", { kind: "file", path: `${report.source.kind === "file" ? report.source.path : ""}#!/a.wacz` }],
       ["b.wacz", "b.wacz", { kind: "file", path: `${report.source.kind === "file" ? report.source.path : ""}#!/b.wacz` }],
     ]);
-    const inner = report.members?.[0]?.report;
+    const inner = reportOf(report.members?.[0]);
     expect(inner?.summary.failed).toBe(0);
     expect(inner?.members).toBeUndefined();
     // 外の 3 本 + 中の 2 本の passed を足す
-    const innerPassed = (report.members ?? []).reduce((sum, m) => sum + m.report.summary.passed, 0);
+    const innerPassed = (report.members ?? []).reduce((sum, m) => sum + (reportOf(m)?.summary.passed ?? 0), 0);
     expect(report.summary.passed).toBe(3 + innerPassed);
   });
 
@@ -117,7 +127,7 @@ describe("multi-wacz-package", () => {
     // datapackage.json しか無い「WACZ」: 中では必須の file の誤りが出る
     const bad = await bundle([], { profile: "data-package", resources: [] });
     const report = await validate(await bundle([{ name: "bad.wacz", bytes: bad }]));
-    const inner = report.members?.[0]?.report;
+    const inner = reportOf(report.members?.[0]);
     expect(inner?.issues.map((i) => i.rule)).toContain("wacz/required-files");
     expect(inner?.summary.failed).toBeGreaterThan(0);
     expect(report.issues).toEqual([]);
@@ -157,6 +167,68 @@ describe("multi-wacz-package", () => {
       await bundle([], { resources: [{ name: "gone.wacz", path: "gone.wacz", hash: sha(Buffer.from("x")), bytes: 1 }] }),
     );
     expect(issueKeys(report)).toContain("multi-wacz/members-stored.missing");
+  });
+
+  it("resources が無い・空の束は誤り (何も見ずに通さない)", async () => {
+    for (const resources of [undefined, []]) {
+      const report = await validate(await bundle([], { resources }));
+      expect(issueKeys(report)).toContain("multi-wacz/members-stored.no-resources");
+      expect(report.summary.failed).toBeGreaterThan(0);
+    }
+  });
+
+  it("path の無い resources の行は誤り", async () => {
+    const a = (await buildWacz({ taskId: "a" })).bytes;
+    const report = await validate(
+      await bundle([{ name: "a.wacz", bytes: a }], {
+        resources: [{ name: "a.wacz", path: "a.wacz", hash: sha(a), bytes: a.length }, { name: "no-path.wacz" }],
+      }),
+    );
+    expect(issueKeys(report)).toContain("multi-wacz/members-stored.bad-row");
+  });
+
+  it("書き出す JSON では、中の報告の指摘と rule も字が解かれている", async () => {
+    const bad = await bundle([], { profile: "data-package", resources: [] });
+    const report = await validate(await bundle([{ name: "bad.wacz", bytes: bad }]));
+    const wire = JSON.parse(renderJson(report, "ja")) as {
+      members: { report: { issues: { message?: string }[]; rules: { description?: string; docs: { url: unknown }[] }[] } }[];
+    };
+    const inner = wire.members[0]?.report;
+    expect(inner?.issues.length).toBeGreaterThan(0);
+    expect(inner?.issues.every((i) => typeof i.message === "string")).toBe(true);
+    expect(inner?.rules.every((r) => typeof r.description === "string")).toBe(true);
+    expect(inner?.rules.flatMap((r) => r.docs).every((d) => typeof d.url === "string")).toBe(true);
+  });
+
+  it("中の 1 本の検証が投げても、束の報告とほかの中は残り、その 1 本を failed に数える", async () => {
+    const a = (await buildWacz({ taskId: "a" })).bytes;
+    const b = (await buildWacz({ taskId: "b" })).bytes;
+    const throwsOnB: ValidationRule = {
+      name: "t/throws-on-b",
+      descriptionKey: "t/throws-on-b.desc",
+      conformance: "MUST",
+      docs: [{ label: "t", url: { en: "https://example.test/t" } }],
+      run: (wacz) =>
+        packageNameOf(wacz.source) === "b.wacz" ? Promise.reject(new Error("読めない")) : Promise.resolve({ ok: true, value: [] }),
+    };
+    const report = await validate(
+      await bundle([{ name: "a.wacz", bytes: a }, { name: "b.wacz", bytes: b }]),
+      "spec",
+      [...DEFAULT_RULES, throwsOnB],
+    );
+    expect(report.members?.map((m) => ("error" in m ? ["error", m.name] : ["report", m.name]))).toEqual([
+      ["report", "a.wacz"],
+      ["error", "b.wacz"],
+    ]);
+    expect(report.summary.failed).toBe(1);
+  });
+
+  it("中の WACZ の名は、http の source でも #!/ の後ろを見る", () => {
+    expect(packageNameOf({ kind: "http", url: "https://store.test/b.multi.wacz#!/a.browserhive.wacz" as never })).toBe(
+      "a.browserhive.wacz",
+    );
+    expect(packageNameOf({ kind: "file", path: "/x/b.multi.wacz#!/a.wacz" as never })).toBe("a.wacz");
+    expect(packageNameOf({ kind: "http", url: "https://store.test/b.multi.wacz" as never })).toBe("b.multi.wacz");
   });
 
   it("葉の WACZ では、束の規則は excluded で、members の key は無い", async () => {
