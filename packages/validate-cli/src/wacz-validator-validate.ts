@@ -120,7 +120,7 @@ program
   .version(BUILD_INFO.version)
   .argument(
     "<source>",
-    "Local path or s3://bucket/key URI of the .wacz to validate",
+    "Local path, s3://bucket/key URI or http(s):// URL of the .wacz to validate",
   )
   .option(
     "--profile <name>",
