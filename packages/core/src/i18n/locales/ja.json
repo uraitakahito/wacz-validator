@@ -256,7 +256,7 @@
   "browserhive/screenshots.index-status": "{url}: スクリーンショットの索引の行が status {status} を持つ —— 絵はオリジンの応答ではないので、status を書かない",
   "browserhive/screenshots.document-record": "{url}: スクリーンショットの document-record が {record} を名指すが、その WARC-Record-ID の response の記録が archive に無い —— 欄を書くのは、撮った文書を届けた response の記録が capture に在るときだけ",
   "browserhive/document-recorded.desc": "browserhive: 主フレームの写しとスクリーンショットが写した文書（http・https）に、それを届けた response の記録が archive に在る（metadata が document-record を持つ）。違反ではない —— BrowserHive WARC Profile は記録が無い時は document-record を書かないと定める。知らせるのは、記録の無い文書は再生で開けず、archive のほかのどこもそれを言わないため",
-  "browserhive/document-recorded.missing": "{stages} の文書 {url} を届けた response の記録が archive に無い（metadata に document-record が無い）—— 再生ではこの文書を開けない。取り込みの途中で記録器が要求を追うのを止めた・応答が途中で終わった時などに起きる",
+  "browserhive/document-recorded.missing": "写し・スクリーンショットの metadata（{stages}）が写した文書 {url} を届けた response の記録が archive に無い（metadata に document-record が無い）—— 再生ではこの文書を開けない。取り込みの途中で記録器が要求を追うのを止めた・応答が途中で終わった時などに起きる",
   "browserhive/redacted-records.desc": "browserhive: 値を置き換えたと名乗るレコード（BrowserHive-Redacted）は、request か response で、欄の形が決まりどおりで、名乗った場所に名乗った数以上の *** を持つ。隠す値を含むので本文を落としたレコード（WARC-Truncated: secret）は本文を持たず、response なら metadata に指される。どちらも、持っているバイト列を digest と HTTP の Content-Length で言う（BrowserHive WARC Profile 1.2.0）。通っても、値が消えたとは言えない —— wacz-validator は値を知らないので、値を残したレコードも、名乗らずに置き換えたレコードも通る。",
   "browserhive/redacted-records.type": "{type} のレコードが BrowserHive-Redacted を持っている（{url}）—— 持てるのは request と response だけ",
   "browserhive/redacted-records.repeated": "{url}: 1 つのレコードに BrowserHive-Redacted が {count} つある",

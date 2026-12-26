@@ -156,7 +156,7 @@ describe("browserhive/document-recorded", () => {
   describe("主の写しの文書", () => {
     it("document-record が無く document-uri が http(s) なら warning 1 件", async () => {
       const { issues, records } = await runWith(archive([snap()]));
-      expect(issues).toEqual([missing(DOC_A, "snapshot after-load", metadataAt(records))]);
+      expect(issues).toEqual([missing(DOC_A, "snapshot: after-load", metadataAt(records))]);
     });
 
     it("document-record が在る response を名指せば 0 件", async () => {
@@ -169,7 +169,7 @@ describe("browserhive/document-recorded", () => {
 
     it("同じ pushState の形で document-record だけが無ければ、fragment を除いた URL で 1 件", async () => {
       const { issues, records } = await runWith(archive([snap({ documentUri: `${DOC_B}#top` })]));
-      expect(issues).toEqual([missing(DOC_B, "snapshot after-load", metadataAt(records))]);
+      expect(issues).toEqual([missing(DOC_B, "snapshot: after-load", metadataAt(records))]);
     });
 
     it.each(["about:blank", "chrome-error://chromewebdata/", "data:text/html,hi"])(
@@ -181,7 +181,7 @@ describe("browserhive/document-recorded", () => {
 
     it("scheme の大小は問わない（HTTPS: の文書は言う）", async () => {
       const { issues, records } = await runWith(archive([snap({ documentUri: "HTTPS://site.test/" })]));
-      expect(issues).toEqual([missing("HTTPS://site.test/", "snapshot after-load", metadataAt(records))]);
+      expect(issues).toEqual([missing("HTTPS://site.test/", "snapshot: after-load", metadataAt(records))]);
     });
 
     it("document-uri の無い metadata は飛ばす（欠けは browserhive/snapshots が言う）", async () => {
@@ -213,22 +213,22 @@ describe("browserhive/document-recorded", () => {
 
     it("同じ metadata を主の項目が名指せば言う —— 見るのは主の項目だけ", async () => {
       const { issues, records } = await runWith(archive([child]));
-      expect(issues).toEqual([missing("https://site.test/frame", "snapshot after-load", metadataAt(records))]);
+      expect(issues).toEqual([missing("https://site.test/frame", "snapshot: after-load", metadataAt(records))]);
     });
   });
 
   describe("スクリーンショットとまとめ", () => {
     it("同じ文書の写しと絵は 1 件にまとめ、時点を並べ、場所は先に読んだ写しの metadata", async () => {
       const { issues, records } = await runWith(archive([snap(), shot()]));
-      expect(issues).toEqual([missing(DOC_A, "snapshot after-load, screenshot after-load", metadataAt(records, 0))]);
+      expect(issues).toEqual([missing(DOC_A, "snapshot: after-load, screenshot: after-load", metadataAt(records, 0))]);
     });
 
     it("時点ごとに文書が違えば、それぞれの場所で 2 件", async () => {
       const later = snap({ stage: "after-capture-scripts", documentUri: DOC_B, record: "urn:uuid:d6874c5c-9710-40d4-9fb8-ceb24bb0dfc8" });
       const { issues, records } = await runWith(archive([snap(), later]));
       expect(issues).toEqual([
-        missing(DOC_A, "snapshot after-load", metadataAt(records, 0)),
-        missing(DOC_B, "snapshot after-capture-scripts", metadataAt(records, 1)),
+        missing(DOC_A, "snapshot: after-load", metadataAt(records, 0)),
+        missing(DOC_B, "snapshot: after-capture-scripts", metadataAt(records, 1)),
       ]);
     });
 
@@ -236,7 +236,29 @@ describe("browserhive/document-recorded", () => {
       const { issues, records } = await runWith(
         archive([shot()], { snapshots: [{ stage: "after-load", skipped: "too-large" }] }),
       );
-      expect(issues).toEqual([missing(DOC_A, "screenshot after-load", metadataAt(records))]);
+      expect(issues).toEqual([missing(DOC_A, "screenshot: after-load", metadataAt(records))]);
+    });
+
+    it("絵の metadata の欄は大小を問わず読む（browserhive/screenshots と同じ）: Document-Record が在る response を名指せば 0 件", async () => {
+      const s = shot();
+      const { "document-uri": uri, ...rest } = metadataOf(s).fields;
+      const fields = { ...rest, "Document-URI": uri ?? "", "Document-Record": responseRecordId(0) };
+      const options = archive([s], {
+        warcMetadata: [{ ...metadataOf(s), fields }],
+        snapshots: [{ stage: "after-load", skipped: "too-large" }],
+      });
+      expect(await run(options)).toEqual([]);
+    });
+
+    it("同じ大文字の綴りで Document-Record だけが無ければ、絵の metadata で 1 件", async () => {
+      const s = shot();
+      const { "document-uri": uri, ...rest } = metadataOf(s).fields;
+      const options = archive([s], {
+        warcMetadata: [{ ...metadataOf(s), fields: { ...rest, "Document-URI": uri ?? "" } }],
+        snapshots: [{ stage: "after-load", skipped: "too-large" }],
+      });
+      const { issues, records } = await runWith(options);
+      expect(issues).toEqual([missing(DOC_A, "screenshot: after-load", metadataAt(records))]);
     });
 
     it("同じ絵に document-record が在れば 0 件", async () => {
@@ -254,6 +276,14 @@ describe("browserhive/document-recorded", () => {
 
     it("1.16.0 を名乗る archive には当てない", async () => {
       expect(await run(archive([snap()], { conformsTo: WACZ_1_16 }))).toEqual([]);
+    });
+
+    it("conformsTo を持たない archive には当てない", async () => {
+      expect(await run(archive([snap()], { conformsTo: undefined }))).toEqual([]);
+    });
+
+    it("conformsTo が読めない archive には当てない", async () => {
+      expect(await run(archive([snap()], { conformsTo: "not-a-profile" }))).toEqual([]);
     });
 
     it.each(["spec", "lenient"] as const)("%s の profile では走らない（excluded）", async (name) => {

@@ -2,7 +2,8 @@
  * `archive/` の `response` の記録を `WARC-Record-ID` で引けるようにする、共有の読み手。
  *
  * 行の `record` で response を名指すエントリ（取り込みの trace `trace/events.jsonl` と、乱数の記録
- * `random/values.jsonl`）を見る rule が使う。rule ではないので `rules/` には置かない —— docs の抽出器は
+ * `random/values.jsonl`）を見る rule と、写し・子フレームの写し・スクリーンショットの metadata の `document-record`
+ * を照らす rule（`browserhive/snapshots`・`browserhive/frame-snapshots`・`browserhive/screenshots`）が使う。rule ではないので `rules/` には置かない —— docs の抽出器は
  * `rules/` 配下の `.ts` をすべて rule と見なす（`browserhive-trace.ts` と同じ理由）。
  */
 import { getHeader, parseWarcRecord } from "../wacz/warc-header.js";

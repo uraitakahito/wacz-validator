@@ -15,7 +15,9 @@
  * 見るのは、`browserhive:capture.snapshots` と `screenshots` の撮った項目（`record` を持つ物）の `record` が名指す
  * resource を `WARC-Refers-To` で指す metadata。その `document-uri` から fragment を除いた URL が `http:` か `https:`
  * （大小を問わない）で、`document-record` が無ければ、その URL を拾う。拾った URL ごとに 1 件（`missing`）で、
- * 同じ文書を写した写しと絵・時点は 1 件にまとめて並べる。場所は最初に読んだ metadata（写しが先、絵が後）。
+ * 同じ文書を写した写しと絵・時点は 1 件にまとめ、metadata の欄の形（`snapshot: after-load`）で並べる。場所は最初に
+ * 読んだ metadata（写しが先、絵が後）。欄は、同じ metadata を見る rule と同じ読み方で読む（写しは綴りそのまま、
+ * 絵は大小を問わない）。
  *
  * **`document-uri` の URL の記録は探さない。** ページの中で URL だけが替わった文書（pushState）は、`document-uri`
  * の URL の要求も応答も持たず、`document-record` が元の URL の応答を名指す（仕様の例そのもの）。`document-record` の
@@ -45,18 +47,26 @@
  *   `document-record`。同じ節は、`browserhive/snapshots`・`browserhive/screenshots` と同じ版で指す）
  */
 import { ok } from "../../result.js";
-import { fieldRecord, parseWarcFieldsBody } from "../../wacz/named-fields.js";
+import { fieldRecord, fieldValues, parseWarcFieldsBody } from "../../wacz/named-fields.js";
 import { isRecord, profileAtLeast, readCapture } from "../browserhive-storage.js";
 import type { Issue, IssueLocation, ValidationRule } from "../domain.js";
 import { metadataOf, readSnapshotRecords } from "../snapshot-records.js";
 
 const RULE = "browserhive/document-recorded";
 
-/** 読む項目の並び: datapackage の member と、時点の名に添える種類。写しが先。 */
-const LISTS = [
-  ["snapshots", "snapshot"],
-  ["screenshots", "screenshot"],
-] as const;
+/** 欄の名から値を引く手。無ければ `undefined`。 */
+type FieldReader = (fields: Parameters<typeof fieldRecord>[0], name: string) => string | undefined;
+
+/**
+ * 読む項目の並び: datapackage の member、時点に添える種類（metadata の欄の名）、欄の読み方。写しが先。
+ * 欄の読み方は、同じ metadata を見る rule にそろえる —— 写しは `browserhive/snapshots` と同じく綴りそのまま
+ * （`fieldRecord`）、絵は `browserhive/screenshots` と同じく大小を問わず最初の値（`fieldValues`）。そろえないと、
+ * 欄の綴りの違う metadata に、2 つの rule が逆のことを言う。
+ */
+const LISTS: readonly (readonly [string, string, FieldReader])[] = [
+  ["snapshots", "snapshot", (fields, name) => fieldRecord(fields)[name]],
+  ["screenshots", "screenshot", (fields, name) => fieldValues(fields, name)[0]],
+];
 
 /** response の記録がありうる文書の URL（大小を問わない）。 */
 const NETWORK_URL = /^https?:/i;
@@ -92,7 +102,7 @@ export const browserhiveDocumentRecordedRule: ValidationRule = {
     const records = await readSnapshotRecords(wacz);
     /** 拾った文書の URL ごとの、時点の並びと最初の metadata の場所。挿入の順に言う。 */
     const missing = new Map<string, { stages: string[]; location: IssueLocation }>();
-    for (const [member, kind] of LISTS) {
+    for (const [member, kind, read] of LISTS) {
       const items: unknown = capture[member];
       if (!Array.isArray(items)) continue;
       for (const item of items) {
@@ -103,12 +113,13 @@ export const browserhiveDocumentRecordedRule: ValidationRule = {
         if (resource === undefined) continue;
         const metadata = metadataOf(records, resource);
         if (metadata === undefined) continue;
-        const fields = fieldRecord(parseWarcFieldsBody(metadata.record.body).fields);
-        const documentUri = fields["document-uri"];
-        if (documentUri === undefined || fields["document-record"] !== undefined) continue;
+        const fields = parseWarcFieldsBody(metadata.record.body).fields;
+        const documentUri = read(fields, "document-uri");
+        if (documentUri === undefined || read(fields, "document-record") !== undefined) continue;
         const url = documentUri.split("#", 1)[0] ?? documentUri;
         if (!NETWORK_URL.test(url)) continue;
-        const stage = `${kind} ${typeof item["stage"] === "string" ? item["stage"] : JSON.stringify(item["stage"])}`;
+        // metadata の欄と値の形（`snapshot: after-load`）で並べる。種類の名は訳さず、欄の名として見せる。
+        const stage = `${kind}: ${typeof item["stage"] === "string" ? item["stage"] : JSON.stringify(item["stage"])}`;
         const found = missing.get(url);
         if (found === undefined) {
           missing.set(url, { stages: [stage], location: { entry: metadata.entry, offset: metadata.offset } });
