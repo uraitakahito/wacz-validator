@@ -43,7 +43,7 @@ import { fieldRecord, parseWarcFieldsBody } from "../../wacz/named-fields.js";
 /** 未完了比率がこれを超えたら info から warning に上げる。 */
 const WARN_RATIO = 0.1;
 
-type Reason = "failed" | "incomplete" | "truncated" | "unintercepted" | "blocked";
+type Reason = "failed" | "incomplete" | "truncated" | "unintercepted" | "unrecorded" | "blocked";
 
 /**
  * metadata の fields から未完了の種別を判定する。
@@ -58,7 +58,10 @@ type Reason = "failed" | "incomplete" | "truncated" | "unintercepted" | "blocked
  * - `truncated` が `content-type` / `url-policy`: 方針で省いた本文 ("blocked")
  * - `truncated` が `secret`: 隠す値を含むので落とした本文 ("blocked"。WARC Profile 1.2.0)
  * - `action` が `deny` / `no-archive`: 方針で記録しなかった要求 ("blocked")
- * - `reason: loadingFailed`: 失敗 ("failed")。残りは未完了 ("incomplete")
+ * - `reason: loadingFailed`: 失敗 ("failed")
+ * - `reason: not-recorded`: producer が見出しを見たのに交信を記録しなかった要求 ("unrecorded"。WARC Profile 1.13.0)。
+ *   `count` の数だけの要求を表す
+ * - 残りは未完了 ("incomplete")
  */
 const classify = (f: Record<string, string>): Reason => {
   const truncated = f["truncated"];
@@ -67,6 +70,7 @@ const classify = (f: Record<string, string>): Reason => {
   if (truncated === "content-type" || truncated === "url-policy" || truncated === "secret") return "blocked";
   if (f["action"] === "deny" || f["action"] === "no-archive") return "blocked";
   if (f["reason"] === "loadingFailed") return "failed";
+  if (f["reason"] === "not-recorded") return "unrecorded";
   return "incomplete"; // reason: "stop-while-pending" 等(stop 時の in-flight ドレイン)
 };
 
@@ -104,7 +108,7 @@ export const warcRecordingCompleteRule: ValidationRule = {
     if (buffers.length === 0) return ok([]);
 
     let responses = 0;
-    const byReason: Record<Reason, number> = { failed: 0, incomplete: 0, truncated: 0, unintercepted: 0, blocked: 0 };
+    const byReason: Record<Reason, number> = { failed: 0, incomplete: 0, truncated: 0, unintercepted: 0, unrecorded: 0, blocked: 0 };
     // 案3 で metadata に追加された `resourceType` / `blockedReason` 内訳。
     // 旧 producer のレコードには無いので空のまま残る(欠落 ≠ 0 件の種別)。
     const byResourceType: Record<string, number> = {};
@@ -125,7 +129,9 @@ export const warcRecordingCompleteRule: ValidationRule = {
       // metadata（WARC Profile 1.3.0）は、取得の記録ではない。未完了にも、方針の省略にも数えない。
       if (fields["window"] !== undefined || fields["snapshot"] !== undefined || fields["screenshot"] !== undefined) continue;
       const reason = classify(fields);
-      byReason[reason] += 1;
+      // `not-recorded` の記録は、同じ URL・target・method・status の要求を `count` 本まとめる (WARC Profile 1.13.0)。
+      const count = reason === "unrecorded" ? Math.max(1, Number.parseInt(fields["count"] ?? "1", 10) || 1) : 1;
+      byReason[reason] += count;
       const rt = fields["resourceType"];
       if (rt) byResourceType[rt] = (byResourceType[rt] ?? 0) + 1;
       const br = fields["blockedReason"];
@@ -140,7 +146,7 @@ export const warcRecordingCompleteRule: ValidationRule = {
     }
 
     // blocked は数えない (上の説明)。内訳には残す。
-    const incomplete = byReason.failed + byReason.incomplete + byReason.truncated + byReason.unintercepted;
+    const incomplete = byReason.failed + byReason.incomplete + byReason.truncated + byReason.unintercepted + byReason.unrecorded;
     if (incomplete === 0) return ok([]);
 
     const ratio = incomplete / (responses + incomplete);
