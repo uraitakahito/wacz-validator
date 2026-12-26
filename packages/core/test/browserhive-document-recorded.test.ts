@@ -279,7 +279,8 @@ describe("browserhive/document-recorded", () => {
     });
 
     it("conformsTo を持たない archive には当てない", async () => {
-      expect(await run(archive([snap()], { conformsTo: undefined }))).toEqual([]);
+      const { conformsTo: _dropped, ...options } = archive([snap()]);
+      expect(await run(options)).toEqual([]);
     });
 
     it("conformsTo が読めない archive には当てない", async () => {
