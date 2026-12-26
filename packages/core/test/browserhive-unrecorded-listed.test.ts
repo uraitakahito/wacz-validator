@@ -107,16 +107,31 @@ describe("browserhive/unrecorded-listed", () => {
     }
   });
 
-  it("status の無い not-recorded の記録は載らない ／ status の在る同じ記録は載る", async () => {
+  it("status の無い not-recorded の記録は載らず no-status ／ status の在る同じ記録は載り、何も言わない", async () => {
     const noStatus: WarcMetadataSpec = { uri: U, fields: { incomplete: "true", reason: "not-recorded", method: "GET", target: "shared_worker" } };
-    expect(await run(archive([], { metadata: [noStatus] }))).toEqual([]);
+    expect(await run(archive([], { metadata: [noStatus] }))).toEqual([bad("no-status", { url: U }, WARC)]);
     expect(await run(archive([U], { metadata: [unrecorded({ target: "shared_worker" })] }))).toEqual([]);
   });
 
-  it("bodyOmitted・endUnobservable を持つ not-recorded の記録も載る（WARC 1.13.0 はそれを書かせないので、在れば欠けとして数える）", async () => {
-    for (const fields of [{ bodyOmitted: "url-policy" }, { endUnobservable: "true" }]) {
-      expect(await run(archive([], { metadata: [unrecorded(fields)] })), JSON.stringify(fields)).toEqual([bad("unlisted", { url: U })]);
+  it("target が無いか値の外なら no-target ／ 5 つの値なら言わない", async () => {
+    const noTarget: WarcMetadataSpec = { uri: U, fields: { incomplete: "true", reason: "not-recorded", method: "GET", status: "200" } };
+    expect(await run(archive([U], { metadata: [noTarget] }))).toEqual([bad("no-target", { url: U }, WARC)]);
+    expect(await run(archive([U], { metadata: [unrecorded({ target: "window" })] }))).toEqual([bad("no-target", { url: U }, WARC)]);
+    for (const target of ["page", "iframe", "worker", "service_worker", "shared_worker"]) {
+      expect(await run(archive([U], { metadata: [unrecorded({ target })] })), target).toEqual([]);
     }
+  });
+
+  it("bodyOmitted を持つ not-recorded の記録は body-omitted を言い、欠けとして数える ／ endUnobservable を持っても載る", async () => {
+    expect(await run(archive([U], { metadata: [unrecorded({ bodyOmitted: "url-policy" })] }))).toEqual([bad("body-omitted", { url: U }, WARC)]);
+    expect(await run(archive([], { metadata: [unrecorded({ endUnobservable: "true" })] }))).toEqual([bad("unlisted", { url: U })]);
+  });
+
+  it("count が 1 以上の整数でなければ bad-count ／ 1 以上の整数なら言わない", async () => {
+    for (const count of ["0", "abc", "-2", "1.5"]) {
+      expect(await run(archive([U], { metadata: [unrecorded({ count })] })), count).toEqual([bad("bad-count", { url: U }, WARC)]);
+    }
+    expect(await run(archive([U], { metadata: [unrecorded({ count: "12" })] }))).toEqual([]);
   });
 
   it("reason が not-recorded でない記録は、この一覧に載らない（載せれば unrecorded）", async () => {

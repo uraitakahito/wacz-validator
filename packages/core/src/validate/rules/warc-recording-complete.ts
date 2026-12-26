@@ -130,12 +130,15 @@ export const warcRecordingCompleteRule: ValidationRule = {
       if (fields["window"] !== undefined || fields["snapshot"] !== undefined || fields["screenshot"] !== undefined) continue;
       const reason = classify(fields);
       // `not-recorded` の記録は、同じ URL・target・method・status の要求を `count` 本まとめる (WARC Profile 1.13.0)。
-      const count = reason === "unrecorded" ? Math.max(1, Number.parseInt(fields["count"] ?? "1", 10) || 1) : 1;
+      // 1 以上の整数でない count は 1 と読む。ほかの reason の count は読まない (WARC Profile 1.13.0)。
+      const raw = fields["count"] ?? "1";
+      const count = reason === "unrecorded" && /^[1-9][0-9]*$/.test(raw) ? Number(raw) : 1;
       byReason[reason] += count;
+      // 内訳も、未完了の和と同じく count の数だけ数える。
       const rt = fields["resourceType"];
-      if (rt) byResourceType[rt] = (byResourceType[rt] ?? 0) + 1;
+      if (rt) byResourceType[rt] = (byResourceType[rt] ?? 0) + count;
       const br = fields["blockedReason"];
-      if (br) byBlockedReason[br] = (byBlockedReason[br] ?? 0) + 1;
+      if (br) byBlockedReason[br] = (byBlockedReason[br] ?? 0) + count;
       if (samples.length < 10) {
         samples.push({
           url: getHeader(record, "WARC-Target-URI") ?? "?",

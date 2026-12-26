@@ -15,6 +15,9 @@
  * `not-recorded` を書かせないので、`bodyOmitted` 付きの記録は在ってはならない物で、在れば一覧に載るべき欠けとして数える。
  * `status` の無い `not-recorded` の記録 (1.13.0 は status を要る) は、本文を送る応答かを言えないので載せない。
  *
+ * 記録そのものが 1.13.0 の MUST を破っていれば、記録ごとに言う: `status` が無い (`no-status`)・`target` が無いか値の外
+ * (`no-target`)・`bodyOmitted` を持つ (`body-omitted`)・`count` が 1 以上の整数でない (`bad-count`)。
+ *
  * 一覧どうしが互いを除くのは要求ごとで、URL ごとではない。同じ URL がほかの一覧 (`uninterceptedUrls` など) にも載る
  * ことは、ここでは言わない。
  *
@@ -29,9 +32,12 @@
 import { ok } from "../../result.js";
 import { listIssues, readUnfinished, sendsBody } from "../browserhive-unfinished.js";
 import { isRecord, profileAtLeast, readCapture } from "../browserhive-storage.js";
-import type { ValidationRule } from "../domain.js";
+import type { Issue, ValidationRule } from "../domain.js";
 
 const RULE = "browserhive/unrecorded-listed";
+
+/** WARC Profile 1.13.0 の `target` の値。 */
+const TARGETS: ReadonlySet<string> = new Set(["page", "iframe", "worker", "service_worker", "shared_worker"]);
 
 export const browserhiveUnrecordedListedRule: ValidationRule = {
   name: "browserhive/unrecorded-listed",
@@ -61,8 +67,17 @@ export const browserhiveUnrecordedListedRule: ValidationRule = {
 
     const { unfinished, holdsWhole, firstEntry } = await readUnfinished(wacz);
     const expected = new Set<string>();
-    for (const { url, fields } of unfinished) {
+    const recordIssues: Issue[] = [];
+    for (const { url, fields, entry } of unfinished) {
       if (fields["reason"] !== "not-recorded") continue;
+      const bad = (key: string): void => {
+        recordIssues.push({ rule: RULE, severity: "error", messageKey: `${RULE}.${key}`, params: { url }, location: { entry } });
+      };
+      if (fields["status"] === undefined) bad("no-status");
+      if (!TARGETS.has(fields["target"] ?? "")) bad("no-target");
+      if (fields["bodyOmitted"] !== undefined) bad("body-omitted");
+      const count = fields["count"];
+      if (count !== undefined && !/^[1-9][0-9]*$/.test(count)) bad("bad-count");
       // method の無い記録は `browserhive/interrupted-listed` が言う。ここでは載るべきかだけを決める。
       const method = fields["method"] ?? "";
       const status = fields["status"];
@@ -70,6 +85,8 @@ export const browserhiveUnrecordedListedRule: ValidationRule = {
       if (holdsWhole(url)) continue;
       expected.add(url);
     }
-    return ok(listIssues({ rule: RULE, severity: "error", raw: completeness["unrecordedUrls"], complete: completeness["complete"], expected, firstEntry }));
+    return ok(
+      listIssues({ rule: RULE, severity: "error", raw: completeness["unrecordedUrls"], complete: completeness["complete"], expected, firstEntry, recordIssues }),
+    );
   },
 };

@@ -100,6 +100,26 @@ describe("warc/recording-complete", () => {
     expect(three?.byReason?.["incomplete"]).toBe(0);
     expect(three?.incomplete).toBe(3);
     expect((await recordingOf({}))?.byReason?.["unrecorded"]).toBe(1);
+    for (const count of ["0", "abc"]) expect((await recordingOf({ count }))?.byReason?.["unrecorded"], count).toBe(1);
+  });
+
+  it("not-recorded でない記録の count は読まない（WARC Profile 1.13.0）／ 内訳も count で数える", async () => {
+    const issues = await issuesFor(
+      tmpDir,
+      {
+        warcMetadata: [
+          { uri: "https://site.test/a", fields: { incomplete: "true", reason: "stop-while-pending", method: "GET", count: "3" } },
+          { uri: "https://site.test/b", fields: { incomplete: "true", reason: "not-recorded", method: "GET", status: "200", target: "service_worker", count: "4", resourceType: "Fetch" } },
+        ],
+      },
+      "browserhive",
+    );
+    const recording = (issues.find((i) => i.rule === RULE)?.details as {
+      recording?: { byReason?: Record<string, number>; byResourceType?: Record<string, number> };
+    } | undefined)?.recording;
+    expect(recording?.byReason?.["incomplete"]).toBe(1);
+    expect(recording?.byReason?.["unrecorded"]).toBe(4);
+    expect(recording?.byResourceType?.["Fetch"]).toBe(4);
   });
 
   it("metadata が無ければ何も出さない", async () => {
