@@ -31,13 +31,25 @@ jobs:
       # corpus が private な場合はここで token / deploy key が要る (public なら不要)。
       - name: Fetch wacz-validator-corpus
         run: |
+          # github.com (git と LFS) は一時の 5xx を返すことがあり、1 度で落とすと CI がたまに落ちる
+          # (CAPTURE-608)。落ちたら 2・4・8 秒を空けて 4 回まで打つ。clone は落ちると自分で作った
+          # folder を消すので、そのまま打ち直せる。lfs pull は取れた物を飛ばして続きから取る。
+          retry() {
+            local n
+            for n in 1 2 3; do
+              "$@" && return
+              echo "落ちた。$((2 ** n)) 秒待って取り直す ($n/3): $*" >&2
+              sleep $((2 ** n))
+            done
+            "$@"
+          }
           CORPUS_REF="$(cat .corpus-version)"
           echo "corpus pin: $CORPUS_REF"
-          git clone --depth 1 --branch "$CORPUS_REF" \
+          retry git clone --depth 1 --branch "$CORPUS_REF" \
             https://github.com/uraitakahito/wacz-validator-corpus.git ../wacz-validator-corpus
           # clone 直後は LFS がポインタのまま残ることがある (実測)。この pull は
           # 「念のため」ではなく、無いと fixtures が 130 バイトのテキストになる。
-          git -C ../wacz-validator-corpus lfs pull
+          retry git -C ../wacz-validator-corpus lfs pull
 
       # corpus 側の catalogue.md が manifest.json と一致しているか検査する。
       # manifest は LFS 対象外なので、この step 自体は `lfs pull` に依存しない。
