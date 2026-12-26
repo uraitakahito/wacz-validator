@@ -149,10 +149,11 @@ export const readUnfinished = async (wacz: WaczReader): Promise<UnfinishedArchiv
  * `completeness` の URL の一覧 1 つを、載るべき URL の集まりと照らす。一覧が配列でなければ `missing` だけを言う。
  * 空でないのに `complete` が `true`・整列していない (同じ URL の 2 度目も)・載るべきなのに無い・載るべきでないのに在る、を言う。
  * `recordIssues` (レコードそのものの食い違い) は、一覧の形の後・一覧と記録の照らしの前に並べる。WARC が無ければ、
- * 一覧の形のほかは言わない。
+ * 一覧の形のほかは言わない。`severity` は呼ぶ rule が書く (docs の rule の表は、rule の file の `severity:` の字を読む)。
  */
 export const listIssues = (input: {
   readonly rule: string;
+  readonly severity: Issue["severity"];
   readonly raw: unknown;
   readonly complete: unknown;
   readonly expected: ReadonlySet<string>;
@@ -161,7 +162,7 @@ export const listIssues = (input: {
 }): Issue[] => {
   const issues: Issue[] = [];
   const issue = (messageKey: string, params: Record<string, string>, entry: string): void => {
-    issues.push({ rule: input.rule, severity: "error", messageKey: `${input.rule}.${messageKey}`, params, location: { entry } });
+    issues.push({ rule: input.rule, severity: input.severity, messageKey: `${input.rule}.${messageKey}`, params, location: { entry } });
   };
   if (!Array.isArray(input.raw)) {
     issue("missing", {}, "datapackage.json");

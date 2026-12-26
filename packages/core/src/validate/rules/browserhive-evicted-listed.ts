@@ -50,7 +50,7 @@ export const browserhiveEvictedListedRule: ValidationRule = {
     const completeness = capture["completeness"];
     if (!isRecord(completeness)) return ok([]);
     if (!Array.isArray(completeness["evictedUrls"])) {
-      return ok(listIssues({ rule: RULE, raw: completeness["evictedUrls"], complete: completeness["complete"], expected: new Set(), firstEntry: undefined }));
+      return ok(listIssues({ rule: RULE, severity: "error", raw: completeness["evictedUrls"], complete: completeness["complete"], expected: new Set(), firstEntry: undefined }));
     }
 
     const { unfinished, holdsWhole, firstEntry } = await readUnfinished(wacz);
@@ -65,6 +65,6 @@ export const browserhiveEvictedListedRule: ValidationRule = {
       if (holdsWhole(url)) continue;
       expected.add(url);
     }
-    return ok(listIssues({ rule: RULE, raw: completeness["evictedUrls"], complete: completeness["complete"], expected, firstEntry }));
+    return ok(listIssues({ rule: RULE, severity: "error", raw: completeness["evictedUrls"], complete: completeness["complete"], expected, firstEntry }));
   },
 };

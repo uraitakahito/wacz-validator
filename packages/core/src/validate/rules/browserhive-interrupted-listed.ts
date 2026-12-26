@@ -56,7 +56,7 @@ export const browserhiveInterruptedListedRule: ValidationRule = {
     const completeness = capture["completeness"];
     if (!isRecord(completeness)) return ok([]);
     if (!Array.isArray(completeness["interruptedUrls"])) {
-      return ok(listIssues({ rule: RULE, raw: completeness["interruptedUrls"], complete: completeness["complete"], expected: new Set(), firstEntry: undefined }));
+      return ok(listIssues({ rule: RULE, severity: "error", raw: completeness["interruptedUrls"], complete: completeness["complete"], expected: new Set(), firstEntry: undefined }));
     }
     /** 1.35.0 から、追うのを止めた要求の記録は `evictedUrls` の側で照らす。 */
     const evictedApart = profileAtLeast(capture["conformsTo"], 1, 35);
@@ -77,7 +77,7 @@ export const browserhiveInterruptedListedRule: ValidationRule = {
       expected.add(url);
     }
     return ok(
-      listIssues({ rule: RULE, raw: completeness["interruptedUrls"], complete: completeness["complete"], expected, firstEntry, recordIssues }),
+      listIssues({ rule: RULE, severity: "error", raw: completeness["interruptedUrls"], complete: completeness["complete"], expected, firstEntry, recordIssues }),
     );
   },
 };
