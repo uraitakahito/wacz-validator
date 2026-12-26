@@ -1112,6 +1112,28 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
+      "description": "BrowserHive WACZ Profile 1.39.0: browserhive:capture.serviceWorkerScripts is an array of strings with no URL twice, and in the CDXJ index the target member is service_worker or shared_worker and, among lines with the same key and timestamp, lines without target come after those with it.",
+      "descriptionKey": "browserhive/service-workers.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Archive files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/service-workers",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
       "description": "browserhive: completeness.crashedTargets (targets other than the main document whose renderer crashed) is an array of well-formed entries, makes complete false when not empty, is sorted, and omits url when a policy or document.withheld says so (BrowserHive WACZ Profile 1.21.0). Without this, an archive could deny that part of the page died during the capture.",
       "descriptionKey": "browserhive/crashed-targets-listed.desc",
       "docs": [
@@ -1153,7 +1175,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -1237,7 +1259,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -1293,7 +1315,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -2730,6 +2752,28 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
+      "description": "BrowserHive WACZ Profile 1.39.0: browserhive:capture.serviceWorkerScripts is an array of strings with no URL twice, and in the CDXJ index the target member is service_worker or shared_worker and, among lines with the same key and timestamp, lines without target come after those with it.",
+      "descriptionKey": "browserhive/service-workers.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Archive files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/service-workers",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
       "description": "browserhive: completeness.crashedTargets (targets other than the main document whose renderer crashed) is an array of well-formed entries, makes complete false when not empty, is sorted, and omits url when a policy or document.withheld says so (BrowserHive WACZ Profile 1.21.0). Without this, an archive could deny that part of the page died during the capture.",
       "descriptionKey": "browserhive/crashed-targets-listed.desc",
       "docs": [
@@ -2771,7 +2815,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -2855,7 +2899,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -2911,7 +2955,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -4318,6 +4362,28 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         "info": 0,
         "warning": 0,
       },
+      "description": "BrowserHive WACZ Profile 1.39.0: browserhive:capture.serviceWorkerScripts is an array of strings with no URL twice, and in the CDXJ index the target member is service_worker or shared_worker and, among lines with the same key and timestamp, lines without target come after those with it.",
+      "descriptionKey": "browserhive/service-workers.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
+        },
+        {
+          "label": "BrowserHive WACZ Profile §Archive files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/service-workers",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
       "description": "browserhive: completeness.crashedTargets (targets other than the main document whose renderer crashed) is an array of well-formed entries, makes complete false when not empty, is sorted, and omits url when a policy or document.withheld says so (BrowserHive WACZ Profile 1.21.0). Without this, an archive could deny that part of the page died during the capture.",
       "descriptionKey": "browserhive/crashed-targets-listed.desc",
       "docs": [
@@ -4359,7 +4425,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -4443,7 +4509,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",
@@ -4499,7 +4565,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
         },
       ],
       "outcome": "excluded",

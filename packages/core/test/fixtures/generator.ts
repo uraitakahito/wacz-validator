@@ -290,6 +290,8 @@ export interface FixtureOptions {
    * —— 方針で省いた URL を `truncatedUrls` に載せた形も、そのまま通す。
    */
   completeness?: Record<string, unknown>;
+  /** `browserhive:capture.serviceWorkerScripts` をそのまま書く（WACZ Profile 1.39.0）。undefined なら書かない。 */
+  serviceWorkerScripts?: unknown;
   /**
    * `browserhive:capture.document` をそのまま書き込む。undefined なら member ごと書かない ——
    * profile 1.10.0 で必須になったが、それより前の archive には無いので、不在も作れる必要がある。
@@ -1490,6 +1492,11 @@ export const buildWacz = async (options: FixtureOptions = {}): Promise<BuiltFixt
   if (options.completeness !== undefined) {
     const capture = (datapackage["browserhive:capture"] ?? {}) as Record<string, unknown>;
     capture["completeness"] = options.completeness;
+    datapackage["browserhive:capture"] = capture;
+  }
+  if (options.serviceWorkerScripts !== undefined) {
+    const capture = (datapackage["browserhive:capture"] ?? {}) as Record<string, unknown>;
+    capture["serviceWorkerScripts"] = options.serviceWorkerScripts;
     datapackage["browserhive:capture"] = capture;
   }
   if (options.document !== undefined) {

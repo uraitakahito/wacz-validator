@@ -22,7 +22,8 @@
  * 持たなければならない。ここが見るのは `maxWarcBytes` を除く 3 つ —— `maxWarcBytes` は `browserhive/warc-files` が版を問わず同じことを
  * 見て error にするので、ここでも見ると同じ欠けが 2 件になる。1.36.0 までを名乗る archive には当てない。
  *
- * `variables` と `secrets` は WACZ Profile 1.15.0 で、`userAgent` は 1.20.0 で、`secretArchive` は 1.22.0 で必須になった。
+ * `variables` と `secrets` は WACZ Profile 1.15.0 で、`userAgent` は 1.20.0 で、`secretArchive` は 1.22.0 で、`serviceWorkers` は
+ * 1.39.0 で必須になった（値の綴りは見ない。後の版が値を足しうる）。
  * **archive 自身の宣言 (`conformsTo`) で分ける** —— それより前の版を名乗る archive には、その member を書く決まりが無い。
  * `variables` と `secrets` は、空の object と空の配列が「1 つも渡されなかった」を述べる。だから空は通し、不在だけを落とす。
  *
@@ -69,6 +70,9 @@ const REQUIRED_SINCE_1_20: readonly Member[] = [{ name: "userAgent", check: (v) 
 
 /** WACZ Profile 1.22.0 で必須になった member。 */
 const REQUIRED_SINCE_1_22: readonly Member[] = [{ name: "secretArchive", check: isRecord }];
+
+/** WACZ Profile 1.39.0 で必須になった member（ページの service worker の扱い。今の値は "bypass" だけ）。 */
+const REQUIRED_SINCE_1_39: readonly Member[] = [{ name: "serviceWorkers", check: (v) => typeof v === "string" }];
 
 /**
  * WACZ Profile 1.37.0 から `limits` が 1 以上の整数で持たなければならない member のうち、この rule が見るもの。
@@ -128,6 +132,7 @@ export const browserhiveSettingsShapeRule: ValidationRule = {
       ...(profileAtLeast(capture["conformsTo"], 1, 15) ? REQUIRED_SINCE_1_15 : []),
       ...(profileAtLeast(capture["conformsTo"], 1, 20) ? REQUIRED_SINCE_1_20 : []),
       ...(profileAtLeast(capture["conformsTo"], 1, 22) ? REQUIRED_SINCE_1_22 : []),
+      ...(profileAtLeast(capture["conformsTo"], 1, 39) ? REQUIRED_SINCE_1_39 : []),
     ];
     for (const { name, check } of required) {
       const value = settings[name];

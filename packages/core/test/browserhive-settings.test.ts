@@ -47,6 +47,8 @@ const PROFILE_1_21 = "https://uraitakahito.github.io/browserhive-specs/wacz-prof
 const PROFILE_1_22 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/";
 const PROFILE_1_36 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.36.0/";
 const PROFILE_1_37 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/";
+const PROFILE_1_38 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.38.0/";
+const PROFILE_1_39 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/";
 
 /** browserhive のアーカイブであることを示すだけの最小の目録。 */
 const minimalInventory: Record<string, unknown> = {
@@ -231,6 +233,32 @@ describe("browserhive/settings-shape", () => {
 
     it("1.20.0 を名乗って文字列の userAgent が在れば何も言わない", async () => {
       expect(await run({ conformsTo: PROFILE_1_20, settings: settings115({ userAgent: "Probe/1 BrowserHive" }) })).toEqual([]);
+    });
+  });
+
+  describe("serviceWorkers（WACZ Profile 1.39.0 で必須）", () => {
+    /** 1.37.0 からの limits の 4 つと、1.22.0 までの必須を持つ settings。 */
+    const settings139 = (over: Record<string, unknown> = {}): Record<string, unknown> =>
+      settings115({
+        userAgent: "Probe/1 BrowserHive",
+        secretArchive: {},
+        limits: { maxResponseBytes: 1, maxTaskBytes: 1, maxWarcBytes: 1, maxPendingRequests: 1 },
+        ...over,
+      });
+
+    it("1.39.0 を名乗って serviceWorkers が無ければ落とす ／ 文字列で在れば何も言わない", async () => {
+      const issues = await run({ conformsTo: PROFILE_1_39, settings: settings139() });
+      expect(issues.map((i) => [i.messageKey, i.params?.["member"]])).toEqual([[`${SHAPE}.missing-member`, "serviceWorkers"]]);
+      expect(await run({ conformsTo: PROFILE_1_39, settings: settings139({ serviceWorkers: "bypass" }) })).toEqual([]);
+    });
+
+    it("1.39.0 を名乗って serviceWorkers が文字列でなければ落とす", async () => {
+      const issues = await run({ conformsTo: PROFILE_1_39, settings: settings139({ serviceWorkers: true }) });
+      expect(issues.map((i) => [i.messageKey, i.params?.["member"]])).toEqual([[`${SHAPE}.wrong-type`, "serviceWorkers"]]);
+    });
+
+    it("1.38.0 を名乗る archive には当てない", async () => {
+      expect(await run({ conformsTo: PROFILE_1_38, settings: settings139() })).toEqual([]);
     });
   });
 
