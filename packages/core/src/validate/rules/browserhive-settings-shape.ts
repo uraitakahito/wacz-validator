@@ -79,7 +79,10 @@ const LIMITS_SINCE_1_37 = ["maxResponseBytes", "maxTaskBytes", "maxPendingReques
 /** 1 以上の整数か。 */
 const isPositiveInteger = (v: unknown): boolean => typeof v === "number" && Number.isInteger(v) && v >= 1;
 
-/** 型か値の名。落ちたときに何が在ったかを言うため（`browserhive/warc-files` と同じ書き方）。 */
+/**
+ * 型か値の名。落ちたときに何が在ったかを言うため。`browserhive/warc-files` の同じ名の関数に倣うが、ここは在る値だけを
+ * 受けるので `undefined`（`-`）を持たず、`null` を `object` でなく `null` と言う。
+ */
 const describe = (v: unknown): string =>
   typeof v === "number" ? String(v) : v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 
