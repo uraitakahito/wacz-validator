@@ -1058,6 +1058,24 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
         "info": 0,
         "warning": 0,
       },
+      "description": "browserhive: requests whose response reached the page but that ended before the body did (records of unfinished requests with status) are listed in completeness.interruptedUrls, unless the archive holds the URL's whole body (BrowserHive WACZ Profile 1.34.0)",
+      "descriptionKey": "browserhive/interrupted-listed.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §interruptedUrls",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.34.0/#completeness-interrupted",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/interrupted-listed",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
       "description": "browserhive: completeness.crashedTargets (targets other than the main document whose renderer crashed) is an array of well-formed entries, makes complete false when not empty, is sorted, and omits url when a policy or document.withheld says so (BrowserHive WACZ Profile 1.21.0). Without this, an archive could deny that part of the page died during the capture.",
       "descriptionKey": "browserhive/crashed-targets-listed.desc",
       "docs": [
@@ -2600,6 +2618,24 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
         "info": 0,
         "warning": 0,
       },
+      "description": "browserhive: requests whose response reached the page but that ended before the body did (records of unfinished requests with status) are listed in completeness.interruptedUrls, unless the archive holds the URL's whole body (BrowserHive WACZ Profile 1.34.0)",
+      "descriptionKey": "browserhive/interrupted-listed.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §interruptedUrls",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.34.0/#completeness-interrupted",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/interrupted-listed",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
       "description": "browserhive: completeness.crashedTargets (targets other than the main document whose renderer crashed) is an array of well-formed entries, makes complete false when not empty, is sorted, and omits url when a policy or document.withheld says so (BrowserHive WACZ Profile 1.21.0). Without this, an archive could deny that part of the page died during the capture.",
       "descriptionKey": "browserhive/crashed-targets-listed.desc",
       "docs": [
@@ -4104,6 +4140,24 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       ],
       "outcome": "excluded",
       "rule": "browserhive/unintercepted-listed",
+    },
+    {
+      "conformance": "MUST",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: requests whose response reached the page but that ended before the body did (records of unfinished requests with status) are listed in completeness.interruptedUrls, unless the archive holds the URL's whole body (BrowserHive WACZ Profile 1.34.0)",
+      "descriptionKey": "browserhive/interrupted-listed.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WACZ Profile §interruptedUrls",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.34.0/#completeness-interrupted",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/interrupted-listed",
     },
     {
       "conformance": "MUST",
