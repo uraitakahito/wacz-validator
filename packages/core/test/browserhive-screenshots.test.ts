@@ -957,9 +957,43 @@ describe("browserhive/screenshots", () => {
       expect(issues).toEqual([bad("metadata-field-missing", { url: A.url, fields: name }, at(records, "metadata"))]);
     });
 
-    it("document-record は無くてよく、在ってもよい", async () => {
-      const fields = { ...fieldsOf(A), "document-record": "<urn:uuid:3d6b2f0e-8c1a-4b7e-a2f4-6e9d1c5b8a07>" };
-      expect(await run(onlyAfterLoad({ warcMetadata: [{ ...metadataOf(A), fields }] }))).toEqual([]);
+    describe("document-record は無くてよく、在れば archive の response の記録を名指す", () => {
+      /** 撮った文書を届けた応答。別の本に置く物は、主の本と ID が重ならない組で振る。 */
+      const DOC = { uri: DOC_A, mime: "text/html", body: "<!DOCTYPE html><title>Shop</title>" };
+      const withRecord = (record: string, over: Partial<FixtureOptions> = {}): FixtureOptions =>
+        onlyAfterLoad({
+          warcResponses: [DOC],
+          warcMetadata: [{ ...metadataOf(A), fields: { ...fieldsOf(A), "document-record": record } }],
+          ...over,
+        });
+
+      it("無ければ言わない", async () => {
+        expect(await run(onlyAfterLoad())).toEqual([]);
+      });
+
+      it("在る response を名指せば 0 件", async () => {
+        expect(await run(withRecord(responseRecordId(0)))).toEqual([]);
+      });
+
+      it("名指す ID の記録がどの本にも無ければ error", async () => {
+        const record = "<urn:uuid:3d6b2f0e-8c1a-4b7e-a2f4-6e9d1c5b8a07>";
+        const { issues, records } = await runWith(withRecord(record));
+        expect(issues).toEqual([bad("document-record", { url: A.url, record }, at(records, "metadata"))]);
+      });
+
+      it("同じ組の request の記録を名指せば error —— response の記録だけを数える", async () => {
+        const record = "<urn:uuid:7a1c0e52-3b4d-4f6a-8c9e-0d1f2a3b4c5d>";
+        const { issues, records } = await runWith(withRecord(record, { warcRequests: [{ uri: DOC_A, recordId: record }] }));
+        expect(issues).toEqual([bad("document-record", { url: A.url, record }, at(records, "metadata"))]);
+      });
+
+      it("別の本の response を名指しても 0 件", async () => {
+        const options = withRecord(responseRecordId(0, 1), {
+          warcResponses: [],
+          extraWarcs: [{ name: "data-001.warc.gz", responses: [DOC] }],
+        });
+        expect(await run(options)).toEqual([]);
+      });
     });
 
     it.each([

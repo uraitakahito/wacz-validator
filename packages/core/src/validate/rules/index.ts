@@ -33,6 +33,7 @@ import { browserhiveWarcinfoDeclaresProfileRule } from "./browserhive-warcinfo-d
 import { browserhiveSnapshotsRule } from "./browserhive-snapshots.js";
 import { browserhiveFrameSnapshotsRule } from "./browserhive-frame-snapshots.js";
 import { browserhiveScreenshotsRule } from "./browserhive-screenshots.js";
+import { browserhiveDocumentRecordedRule } from "./browserhive-document-recorded.js";
 import { browserhiveRedactedRecordsRule } from "./browserhive-redacted-records.js";
 import { browserhiveHttpMessageLengthRule } from "./browserhive-http-message-length.js";
 import { browserhiveDigestFormRule } from "./browserhive-digest-form.js";
@@ -194,6 +195,9 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   // 時点ごとのスクリーンショットが、screenshots・WARC の resource と metadata の組・索引で辻褄が合い、絵を持っては
   // ならない package が絵を持たず、block が WebP の静止画か (WACZ Profile 1.24.0・WARC Profile 1.3.0)。
   browserhiveScreenshotsRule,
+  // 主フレームの写しとスクリーンショットの文書（http・https）に、それを届けた response の記録が在るか (WARC Profile 1.1.0・
+  // 1.3.0 の document-record)。違反ではないので warning。
+  browserhiveDocumentRecordedRule,
   // 値を置き換えたレコードと、値を含む本文を落としたレコードの名乗りと形 (WARC Profile 1.2.0)。値が残っていないことは見ない。
   browserhiveRedactedRecordsRule,
   // response・request のレコードの HTTP の Content-Length が持つ本文の長さを言い、Transfer-Encoding を持たないか

@@ -13,7 +13,9 @@
  *   - 撮った項目の `url` が `urn:browserhive:snapshot:<stage>:` で始まり、`record`（山括弧なし）の名指す `resource`
  *     が在り、`url`・`date`・`bytes` がその `WARC-Target-URI`・`WARC-Date`・`Content-Length` と同じ
  *   - その resource を指す metadata が在り、`WARC-Target-URI`・`WARC-Date` が resource と同じで、`snapshot` の欄が
- *     項目の `stage`、`secrets-replaced` の欄が項目の `secretsReplaced`
+ *     項目の `stage`、`secrets-replaced` の欄が項目の `secretsReplaced`。`document-uri` の欄を持つ
+ *     （`metadata-field-missing`）。`document-record` の欄は、在れば archive の `response` の記録を名指す
+ *     （`document-record`。別の本の記録でよい）—— 無いことは `browserhive/document-recorded` が warning で言う
  *   - 写しの本文に script の要素が無い（コメントの中は数えない。読み方は `browserhive-snapshot-html.ts`）
  *   - どの項目も名指さない写し（`WARC-Target-URI` が `urn:browserhive:snapshot:` の resource）が無い
  *   - ページ一覧の行が写しごとに 1 行ずつ `snapshots` の順に並び（写しが無ければ `stage` の無い 1 行）、各行の
@@ -52,6 +54,7 @@ import { hasScriptElement } from "../browserhive-snapshot-html.js";
 import { afterCaptureScriptsStage, isRecord, profileAtLeast, readCapture } from "../browserhive-storage.js";
 import { datapackageOf } from "../datapackage-source.js";
 import type { Issue, IssueLocation, ValidationRule } from "../domain.js";
+import { readResponses } from "../response-records.js";
 import {
   indexLinesOf,
   metadataOf,
@@ -176,6 +179,8 @@ export const browserhiveSnapshotsRule: ValidationRule = {
 
     const records = await readSnapshotRecords(wacz);
     const { resources } = records;
+    /** `document-record` を照らすときだけ読む。 */
+    let responses: Awaited<ReturnType<typeof readResponses>> | undefined;
     // 子フレームの写し（urn:browserhive:frame-snapshot:）は頭が違うので、ここには入らない。browserhive/frame-snapshots が見る。
     const snapshotResources = records.resourceList.filter((r) =>
       (getHeader(r.record, "WARC-Target-URI") ?? "").startsWith(SNAPSHOT_URI),
@@ -244,6 +249,19 @@ export const browserhiveSnapshotsRule: ValidationRule = {
         ["metadata", "secrets-replaced", shown(fields["secrets-replaced"])],
         inDatapackage,
       );
+      // 写した時点の文書の URL（必須の欄。snapshot と secrets-replaced の欠けは上の mismatch が言う）。
+      if (fields["document-uri"] === undefined) {
+        issue("metadata-field-missing", { stage, url: targetUri, fields: "document-uri" }, at(metadata));
+      }
+      // document-record は、在れば archive の response の記録を名指す。無いことはここでは言わない
+      // （browserhive/document-recorded が warning で言う）。
+      const documentRecord = fields["document-record"];
+      if (documentRecord !== undefined) {
+        responses ??= await readResponses(wacz);
+        if (!responses.has(documentRecord.replace(/^<(.*)>$/, "$1"))) {
+          issue("document-record", { stage, url: targetUri, record: documentRecord }, at(metadata));
+        }
+      }
     }
 
     // どの項目も名指さない写し。

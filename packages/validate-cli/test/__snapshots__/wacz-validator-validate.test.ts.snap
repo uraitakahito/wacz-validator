@@ -1282,6 +1282,28 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "rule": "browserhive/screenshots",
     },
     {
+      "conformance": "MAY",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: the document of each main-frame snapshot and screenshot (http or https) has the response record that delivered it in the archive (its metadata carries document-record). This is not a violation — BrowserHive WARC Profile leaves document-record out when the capture holds no such record. It is shown because a replay cannot open a document without its record, and nothing else in the archive says so",
+      "descriptionKey": "browserhive/document-recorded.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WARC Profile §Snapshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots",
+        },
+        {
+          "label": "BrowserHive WARC Profile §Screenshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.3.0/#screenshots",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/document-recorded",
+    },
+    {
       "conformance": "MUST",
       "counts": {
         "error": 0,
@@ -2860,6 +2882,28 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "rule": "browserhive/screenshots",
     },
     {
+      "conformance": "MAY",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: the document of each main-frame snapshot and screenshot (http or https) has the response record that delivered it in the archive (its metadata carries document-record). This is not a violation — BrowserHive WARC Profile leaves document-record out when the capture holds no such record. It is shown because a replay cannot open a document without its record, and nothing else in the archive says so",
+      "descriptionKey": "browserhive/document-recorded.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WARC Profile §Snapshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots",
+        },
+        {
+          "label": "BrowserHive WARC Profile §Screenshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.3.0/#screenshots",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/document-recorded",
+    },
+    {
       "conformance": "MUST",
       "counts": {
         "error": 0,
@@ -4406,6 +4450,28 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       ],
       "outcome": "excluded",
       "rule": "browserhive/screenshots",
+    },
+    {
+      "conformance": "MAY",
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 0,
+      },
+      "description": "browserhive: the document of each main-frame snapshot and screenshot (http or https) has the response record that delivered it in the archive (its metadata carries document-record). This is not a violation — BrowserHive WARC Profile leaves document-record out when the capture holds no such record. It is shown because a replay cannot open a document without its record, and nothing else in the archive says so",
+      "descriptionKey": "browserhive/document-recorded.desc",
+      "docs": [
+        {
+          "label": "BrowserHive WARC Profile §Snapshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots",
+        },
+        {
+          "label": "BrowserHive WARC Profile §Screenshots",
+          "url": "https://uraitakahito.github.io/browserhive-warc-spec/1.3.0/#screenshots",
+        },
+      ],
+      "outcome": "excluded",
+      "rule": "browserhive/document-recorded",
     },
     {
       "conformance": "MUST",

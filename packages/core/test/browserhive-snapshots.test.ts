@@ -23,6 +23,7 @@ import { fileTransport } from "../src/wacz/transport.js";
 import { WaczReader } from "../src/wacz/reader.js";
 import {
   buildWacz,
+  responseRecordId,
   type FixtureOptions,
   type WarcMetadataSpec,
   type WarcRecordInfo,
@@ -419,6 +420,55 @@ describe("browserhive/snapshots", () => {
       expect(await run(archive({ warcMetadata: [metadataOf(A), metadata] }))).toEqual([
         mismatch("after-behaviors", ["snapshots", "secretsReplaced", "1"], ["metadata", "secrets-replaced", "2"], DATAPACKAGE),
       ]);
+    });
+
+    it("document-uri が無ければ error —— 同じ欠けを browserhive/document-recorded は言わない", async () => {
+      const { "document-uri": _dropped, ...fields } = fieldsOf(A);
+      const { report, records } = await reportOf(onlyAfterLoad({ warcMetadata: [{ ...metadataOf(A), fields }] }));
+      const of = (rule: string): Issue[] => report.issues.filter((i) => i.rule === rule);
+      expect(of(RULE)).toEqual([
+        bad("metadata-field-missing", { stage: "after-load", url: A.url, fields: "document-uri" }, at(records, "metadata")),
+      ]);
+      expect(of("browserhive/document-recorded")).toEqual([]);
+    });
+
+    it("document-uri が在れば言わない", async () => {
+      expect(await run(onlyAfterLoad())).toEqual([]);
+    });
+
+    describe("document-record は無くてよく、在れば archive の response の記録を名指す", () => {
+      /** 写した文書を届けた応答。 */
+      const DOC = { uri: DOC_A, mime: "text/html", body: "<!DOCTYPE html><title>Shop</title>" };
+      const withRecord = (record: string, over: Partial<FixtureOptions> = {}): FixtureOptions =>
+        onlyAfterLoad({
+          warcResponses: [DOC],
+          warcMetadata: [{ ...metadataOf(A), fields: { ...fieldsOf(A), "document-record": record } }],
+          ...over,
+        });
+
+      it("在る response を名指せば 0 件", async () => {
+        expect(await run(withRecord(responseRecordId(0)))).toEqual([]);
+      });
+
+      it("名指す ID の記録がどの本にも無ければ error", async () => {
+        const record = "<urn:uuid:3d6b2f0e-8c1a-4b7e-a2f4-6e9d1c5b8a07>";
+        const { issues, records } = await runWith(withRecord(record));
+        expect(issues).toEqual([bad("document-record", { stage: "after-load", url: A.url, record }, at(records, "metadata"))]);
+      });
+
+      it("同じ組の request の記録を名指せば error —— response の記録だけを数える", async () => {
+        const record = "<urn:uuid:7a1c0e52-3b4d-4f6a-8c9e-0d1f2a3b4c5d>";
+        const { issues, records } = await runWith(withRecord(record, { warcRequests: [{ uri: DOC_A, recordId: record }] }));
+        expect(issues).toEqual([bad("document-record", { stage: "after-load", url: A.url, record }, at(records, "metadata"))]);
+      });
+
+      it("別の本の response を名指しても 0 件", async () => {
+        const options = withRecord(responseRecordId(0, 1), {
+          warcResponses: [],
+          extraWarcs: [{ name: "data-001.warc.gz", responses: [DOC] }],
+        });
+        expect(await run(options)).toEqual([]);
+      });
     });
   });
 
