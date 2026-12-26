@@ -9,7 +9,9 @@
  *     metadata。BrowserHive WARC Profile 1.11.0) で、`status` を持ち、`method` と `status` が送る本文を持つ応答の物
  *     (HEAD への答え・1xx・204・205・3xx・304 でない)で、`endUnobservable` も `bodyOmitted` も持たない物を持つとき、
  *     かつそのときに限る —— パッケージがその URL の本文を全部持つときを除いて。`reason` は問わない。ただし 1.35.0 から、
- *     `reason` が `evicted` の記録は数えない (`browserhive/evicted-listed` が `evictedUrls` で照らす)
+ *     `reason` が `evicted` の記録は数えない (`browserhive/evicted-listed` が `evictedUrls` で照らす)。`reason` が
+ *     `not-recorded` の記録も数えない (`browserhive/unrecorded-listed` が `unrecordedUrls` で照らす。1.36.0 で定めた理由で、
+ *     前の版の producer は書かないので、版で切らない)
  *   - パッケージが URL の本文を全部持つのは、本文を持つ `200` の response か、同じ全体の長さ N (`Content-Range: bytes a-b/N`)
  *     と同じ `ETag` (字のまま。弱い印 `W/` も含む。どれも無いも同じ) の `206` の範囲の和が 0 から N−1 を覆うとき。
  *     response が本文を持つとは、送る本文を持つ応答で、body not kept のレコードに指されず `WARC-Truncated` を持たないこと。
@@ -71,6 +73,8 @@ export const browserhiveInterruptedListedRule: ValidationRule = {
         continue;
       }
       if (evictedApart && fields["reason"] === "evicted") continue;
+      // `not-recorded` の記録は `browserhive/unrecorded-listed` が照らす。前の版の producer はこの理由を書かないので、版で切らない。
+      if (fields["reason"] === "not-recorded") continue;
       const status = fields["status"];
       if (status === undefined || fields["endUnobservable"] !== undefined || fields["bodyOmitted"] !== undefined) continue;
       if (!sendsBody(method, Number(status)) || holdsWhole(url)) continue;

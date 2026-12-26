@@ -201,6 +201,14 @@ describe("browserhive/interrupted-listed", () => {
     expect(await run(archive([], { metadata: evicted }))).toEqual([bad("unlisted", { url: V })]);
   });
 
+  it("reason: not-recorded の記録は、名乗る版に依らず数えない（載せれば unrecorded） ／ 同じ形の stop-while-fetching-body は数える", async () => {
+    const notRecorded = [unfinished({ reason: "not-recorded", method: "GET", status: "200", target: "service_worker" })];
+    expect(await run(archive([], { metadata: notRecorded }))).toEqual([]);
+    expect(await run(archive([V], { metadata: notRecorded }))).toEqual([bad("unrecorded", { url: V }, WARC)]);
+    const fetching = [unfinished({ reason: "stop-while-fetching-body", method: "GET", status: "200" })];
+    expect(await run(archive([], { metadata: fetching }))).toEqual([bad("unlisted", { url: V })]);
+  });
+
   it("1.34.0 より前を名乗る archive には当てない", async () => {
     expect(await run(archive(undefined, { metadata: cut, conformsTo: PROFILE_1_33 }))).toEqual([]);
   });

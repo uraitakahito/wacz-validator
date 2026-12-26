@@ -88,6 +88,40 @@ describe("warc/recording-complete", () => {
     expect(issues.some((i) => i.rule === RULE)).toBe(false);
   });
 
+  it("reason: not-recorded の記録は unrecorded に分け、count の数だけ数える ／ count が無ければ 1", async () => {
+    const at = (fields: Record<string, string>) => ({ uri: "https://site.test/sw-data.json", fields: { incomplete: "true", reason: "not-recorded", method: "GET", status: "200", target: "service_worker", ...fields } });
+    const recordingOf = async (fields: Record<string, string>) => {
+      const issues = await issuesFor(tmpDir, { warcMetadata: [at(fields)] }, "browserhive");
+      return (issues.find((i) => i.rule === RULE)?.details as { recording?: { incomplete?: number; byReason?: Record<string, number> } } | undefined)
+        ?.recording;
+    };
+    const three = await recordingOf({ count: "3" });
+    expect(three?.byReason?.["unrecorded"]).toBe(3);
+    expect(three?.byReason?.["incomplete"]).toBe(0);
+    expect(three?.incomplete).toBe(3);
+    expect((await recordingOf({}))?.byReason?.["unrecorded"]).toBe(1);
+    for (const count of ["0", "abc"]) expect((await recordingOf({ count }))?.byReason?.["unrecorded"], count).toBe(1);
+  });
+
+  it("not-recorded でない記録の count は読まない（WARC Profile 1.13.0）／ 内訳も count で数える", async () => {
+    const issues = await issuesFor(
+      tmpDir,
+      {
+        warcMetadata: [
+          { uri: "https://site.test/a", fields: { incomplete: "true", reason: "stop-while-pending", method: "GET", count: "3" } },
+          { uri: "https://site.test/b", fields: { incomplete: "true", reason: "not-recorded", method: "GET", status: "200", target: "service_worker", count: "4", resourceType: "Fetch" } },
+        ],
+      },
+      "browserhive",
+    );
+    const recording = (issues.find((i) => i.rule === RULE)?.details as {
+      recording?: { byReason?: Record<string, number>; byResourceType?: Record<string, number> };
+    } | undefined)?.recording;
+    expect(recording?.byReason?.["incomplete"]).toBe(1);
+    expect(recording?.byReason?.["unrecorded"]).toBe(4);
+    expect(recording?.byResourceType?.["Fetch"]).toBe(4);
+  });
+
   it("metadata が無ければ何も出さない", async () => {
     const issues = await issuesFor(tmpDir, {}, "browserhive");
     expect(issues.some((i) => i.rule === RULE)).toBe(false);
@@ -157,7 +191,7 @@ describe("warc/recording-complete", () => {
         | { recording?: { incomplete?: number; byReason?: Record<string, number> } }
         | undefined
     )?.recording;
-    expect(recording?.byReason).toEqual({ failed: 1, incomplete: 1, truncated: 2, unintercepted: 1, blocked: 5 });
+    expect(recording?.byReason).toEqual({ failed: 1, incomplete: 1, truncated: 2, unintercepted: 1, unrecorded: 0, blocked: 5 });
     // 方針で省いた 4 件と隠す値で落とした 1 件 (blocked) は内訳に残るが、未完了には数えない。読めなかった本文は失った本文なので数える。
     expect(recording?.incomplete).toBe(5);
   });
