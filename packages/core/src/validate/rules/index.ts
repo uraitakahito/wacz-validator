@@ -23,6 +23,7 @@ import { browserhiveDenyEnforcedRule } from "./browserhive-deny-enforced.js";
 import { browserhiveWindowShapeRule } from "./browserhive-window-shape.js";
 import { browserhiveUninterceptedListedRule } from "./browserhive-unintercepted-listed.js";
 import { browserhiveInterruptedListedRule } from "./browserhive-interrupted-listed.js";
+import { browserhiveEvictedListedRule } from "./browserhive-evicted-listed.js";
 import { browserhiveCrashedTargetsListedRule } from "./browserhive-crashed-targets-listed.js";
 import { browserhivePayloadCharsetRule } from "./browserhive-payload-charset.js";
 import { browserhiveWarcFilesRule } from "./browserhive-warc-files.js";
@@ -171,6 +172,7 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   // (WACZ Profile 1.13.0 の payloads)。
   browserhiveUninterceptedListedRule,
   browserhiveInterruptedListedRule,
+  browserhiveEvictedListedRule,
   // completeness.crashedTargets の形・complete との食い違い・整列・伏せる URL (WACZ Profile 1.21.0)。
   browserhiveCrashedTargetsListedRule,
   // 文字の本文が、書き手が文字符号を変えた物に見えないか (WACZ Profile 1.13.0 の payloads。推測なので warning)。
