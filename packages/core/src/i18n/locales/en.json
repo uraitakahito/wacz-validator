@@ -46,6 +46,8 @@
   "browserhive/settings-shape.wrong-type": "settings.{member} is {found}, which is not the type the BrowserHive WACZ Profile defines",
   "browserhive/settings-shape.secret-archive-name": "settings.secretArchive names {name}, which is not in settings.secrets",
   "browserhive/settings-shape.secret-archive-value": "settings.secretArchive.{name} is not keep, the only value the BrowserHive WACZ Profile defines",
+  "browserhive/settings-shape.limits-missing": "settings.limits is missing {member} (required by the BrowserHive WACZ Profile from 1.37.0)",
+  "browserhive/settings-shape.limits-not-positive-integer": "settings.limits.{member} is {found}; it must be an integer, 1 or more (BrowserHive WACZ Profile 1.37.0)",
   "browserhive/user-agent-recorded.desc": "browserhive: every request record for mainPageURL carries settings.userAgent in its User-Agent header (BrowserHive WACZ Profile 1.20.0). Without this check, settings can name a value the capture never sent.",
   "browserhive/user-agent-recorded.mismatch": "{url}: the request record sent User-Agent \"{sent}\", but settings.userAgent says \"{recorded}\"",
   "browserhive/user-agent-recorded.absent": "{url}: the request record has no User-Agent header, but settings.userAgent says \"{recorded}\"",

@@ -46,6 +46,8 @@
   "browserhive/settings-shape.wrong-type": "settings.{member} が {found} です。BrowserHive WACZ Profile が定める型ではありません",
   "browserhive/settings-shape.secret-archive-name": "settings.secretArchive が {name} を名指すが、settings.secrets に無い",
   "browserhive/settings-shape.secret-archive-value": "settings.secretArchive.{name} が keep でない —— BrowserHive WACZ Profile が定める値は keep だけ",
+  "browserhive/settings-shape.limits-missing": "settings.limits に {member} がありません (BrowserHive WACZ Profile 1.37.0 からの必須)",
+  "browserhive/settings-shape.limits-not-positive-integer": "settings.limits.{member} が {found} —— 1 以上の整数でなければならない (BrowserHive WACZ Profile 1.37.0)",
   "browserhive/user-agent-recorded.desc": "browserhive: mainPageURL の request レコードは、どれも settings.userAgent を User-Agent ヘッダに持つ（BrowserHive WACZ Profile 1.20.0）。この検査が無いと、settings が、送っていない字を名乗れる。",
   "browserhive/user-agent-recorded.mismatch": "{url}: request レコードが送った User-Agent は \"{sent}\" だが、settings.userAgent は \"{recorded}\"",
   "browserhive/user-agent-recorded.absent": "{url}: request レコードに User-Agent ヘッダが無いが、settings.userAgent は \"{recorded}\"",

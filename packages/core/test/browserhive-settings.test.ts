@@ -45,6 +45,8 @@ const PROFILE_1_19 = "https://uraitakahito.github.io/browserhive-specs/wacz-prof
 const PROFILE_1_20 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.20.0/";
 const PROFILE_1_21 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.21.0/";
 const PROFILE_1_22 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/";
+const PROFILE_1_36 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.36.0/";
+const PROFILE_1_37 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/";
 
 /** browserhive のアーカイブであることを示すだけの最小の目録。 */
 const minimalInventory: Record<string, unknown> = {
@@ -295,6 +297,63 @@ describe("browserhive/settings-shape", () => {
 
     it("版を名乗らない archive には当てない", async () => {
       expect(await run({ settings: goodSettings({ secretArchive: { other: "drop" } }) })).toEqual([]);
+    });
+  });
+
+  describe("limits の member（WACZ Profile 1.37.0 で必須）", () => {
+    const LIMITS = { maxResponseBytes: 20_971_520, maxTaskBytes: 209_715_200, maxWarcBytes: 1_000_000_000, maxPendingRequests: 5000 };
+    /** 1.37.0 どおりの settings。limits は 4 つの member を持つ。 */
+    const settings137 = (limits: Record<string, unknown> = LIMITS): Record<string, unknown> =>
+      settings115({ userAgent: "Probe/1 BrowserHive", secretArchive: {}, limits });
+    const without = (member: string): Record<string, unknown> =>
+      Object.fromEntries(Object.entries(LIMITS).filter(([k]) => k !== member));
+    const said = (issues: Issue[]): unknown[] => issues.map((i) => [i.messageKey, i.params]);
+
+    it("4 つが 1 以上の整数なら何も言わない", async () => {
+      expect(await run({ conformsTo: PROFILE_1_37, settings: settings137() })).toEqual([]);
+      expect(
+        await run({ conformsTo: PROFILE_1_37, settings: settings137({ ...LIMITS, maxPendingRequests: 1, maxResponseBytes: 1 }) }),
+      ).toEqual([]);
+    });
+
+    it.each([["maxResponseBytes"], ["maxTaskBytes"], ["maxPendingRequests"]])(
+      "1.37.0 を名乗って %s が無ければ落とす",
+      async (member) => {
+        expect(said(await run({ conformsTo: PROFILE_1_37, settings: settings137(without(member)) }))).toEqual([
+          [`${SHAPE}.limits-missing`, { member }],
+        ]);
+      },
+    );
+
+    it.each([
+      ["0", 0, "0"],
+      ["負の数", -1, "-1"],
+      ["小数", 1.5, "1.5"],
+      ["文字列", "5000", "string"],
+      ["null", null, "null"],
+      ["配列", [5000], "array"],
+    ])("1.37.0 を名乗って maxPendingRequests が %s なら落とす", async (_label, value, found) => {
+      expect(
+        said(await run({ conformsTo: PROFILE_1_37, settings: settings137({ ...LIMITS, maxPendingRequests: value }) })),
+      ).toEqual([[`${SHAPE}.limits-not-positive-integer`, { member: "maxPendingRequests", found }]]);
+    });
+
+    it("maxWarcBytes の欠けは browserhive/warc-files の 1 件だけで、この rule は言わない（同じ欠けを 2 件にしない）", async () => {
+      const options = { conformsTo: PROFILE_1_37, settings: settings137(without("maxWarcBytes")) };
+      expect(await run(options)).toEqual([]);
+      const warcFiles = await runFor(tmpDir, options, "browserhive/warc-files", "browserhive", { major: 35, minor: 0, patch: 0 });
+      expect(warcFiles.filter((i) => i.messageKey === "browserhive/warc-files.max-warc-bytes")).toHaveLength(1);
+    });
+
+    it("1.36.0 を名乗る archive には当てない —— 無くても、形が違っても", async () => {
+      expect(await run({ conformsTo: PROFILE_1_36, settings: settings137(without("maxPendingRequests")) })).toEqual([]);
+      expect(
+        await run({ conformsTo: PROFILE_1_36, settings: settings137({ ...LIMITS, maxPendingRequests: "many" }) }),
+      ).toEqual([]);
+    });
+
+    it("版を名乗らない archive には当てない", async () => {
+      expect(await run({ settings: goodSettings() })).toEqual([]);
     });
   });
 });

@@ -17,6 +17,11 @@
  *
  * `acceptLanguage` は任意なので見ない —— 不在は「設定しなかった」で、違反ではない。
  *
+ * `limits` の member は、1.36.0 までは表の説明が挙げるだけで、在ることの MUST が無かった（MUST は `limits` が在ることだけ）。
+ * WACZ Profile 1.37.0 から、`limits` は `maxResponseBytes`・`maxTaskBytes`・`maxWarcBytes`・`maxPendingRequests` を 1 以上の整数で
+ * 持たなければならない。ここが見るのは `maxWarcBytes` を除く 3 つ —— `maxWarcBytes` は `browserhive/warc-files` が版を問わず同じことを
+ * 見て error にするので、ここでも見ると同じ欠けが 2 件になる。1.36.0 までを名乗る archive には当てない。
+ *
  * `variables` と `secrets` は WACZ Profile 1.15.0 で、`userAgent` は 1.20.0 で、`secretArchive` は 1.22.0 で必須になった。
  * **archive 自身の宣言 (`conformsTo`) で分ける** —— それより前の版を名乗る archive には、その member を書く決まりが無い。
  * `variables` と `secrets` は、空の object と空の配列が「1 つも渡されなかった」を述べる。だから空は通し、不在だけを落とす。
@@ -28,7 +33,7 @@
  * 版の条件があるのは、`urlPolicies` が browserhive 8.0.0 で入ったため。
  * それ未満のアーカイブに 1.2.0 の MUST を当てて落とすのは、検証器として誤り。
  *
- * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings
+ * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings
  */
 import { ok } from "../../result.js";
 import { isRecord, profileAtLeast, readCapture } from "../browserhive-storage.js";
@@ -65,6 +70,19 @@ const REQUIRED_SINCE_1_20: readonly Member[] = [{ name: "userAgent", check: (v) 
 /** WACZ Profile 1.22.0 で必須になった member。 */
 const REQUIRED_SINCE_1_22: readonly Member[] = [{ name: "secretArchive", check: isRecord }];
 
+/**
+ * WACZ Profile 1.37.0 から `limits` が 1 以上の整数で持たなければならない member のうち、この rule が見るもの。
+ * `maxWarcBytes` は `browserhive/warc-files` が見る（上の docblock）。
+ */
+const LIMITS_SINCE_1_37 = ["maxResponseBytes", "maxTaskBytes", "maxPendingRequests"] as const;
+
+/** 1 以上の整数か。 */
+const isPositiveInteger = (v: unknown): boolean => typeof v === "number" && Number.isInteger(v) && v >= 1;
+
+/** 型か値の名。落ちたときに何が在ったかを言うため（`browserhive/warc-files` と同じ書き方）。 */
+const describe = (v: unknown): string =>
+  typeof v === "number" ? String(v) : v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
+
 export const browserhiveSettingsShapeRule: ValidationRule = {
   name: "browserhive/settings-shape",
   descriptionKey: "browserhive/settings-shape.desc",
@@ -73,8 +91,8 @@ export const browserhiveSettingsShapeRule: ValidationRule = {
     {
       label: "BrowserHive WACZ Profile §settings",
       url: {
-        en: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
-        ja: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/ja/#settings",
+        en: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
+        ja: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/ja/#settings",
       },
     },
   ],
@@ -138,6 +156,23 @@ export const browserhiveSettingsShapeRule: ValidationRule = {
         }
         if (value !== "keep") {
           issues.push({ rule: RULE, severity: "error", messageKey: `${RULE}.secret-archive-value`, params: { name } });
+        }
+      }
+    }
+    // limits の member（WACZ Profile 1.37.0）。limits が object でなければ、上の wrong-type が言っている。
+    const limits = settings["limits"];
+    if (profileAtLeast(capture["conformsTo"], 1, 37) && isRecord(limits)) {
+      for (const member of LIMITS_SINCE_1_37) {
+        const value = limits[member];
+        if (value === undefined) {
+          issues.push({ rule: RULE, severity: "error", messageKey: `${RULE}.limits-missing`, params: { member } });
+        } else if (!isPositiveInteger(value)) {
+          issues.push({
+            rule: RULE,
+            severity: "error",
+            messageKey: `${RULE}.limits-not-positive-integer`,
+            params: { member, found: describe(value) },
+          });
         }
       }
     }
