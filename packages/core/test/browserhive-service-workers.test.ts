@@ -22,6 +22,7 @@ import { buildWacz, type FixtureOptions } from "./fixtures/generator.js";
 const RULE = "browserhive/service-workers";
 const PROFILE_1_39 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/";
 const PROFILE_1_38 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.38.0/";
+const PROFILE_1_40 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/";
 
 /** 索引の 1 行。`target` を足せる。 */
 const line = (path: string, ts: string, extra: Record<string, string> = {}): string =>
@@ -87,6 +88,19 @@ describe("browserhive/service-workers", () => {
   it("target の値は service_worker と shared_worker だけ ／ ほかの値は bad-target", async () => {
     expect(await run(archive({ index: [line("a.json", "20261227010203", { target: "shared_worker" })] }))).toEqual([]);
     expect(keys(await run(archive({ index: [line("a.json", "20261227010203", { target: "page" })] })))).toEqual([`${RULE}.bad-target`]);
+  });
+
+  it("1.40.0: script ごとの object の配列で、url は在れば文字列（方針で外した url の無い object も通す） ／ 文字列の配列は scripts-not-objects", async () => {
+    const at140 = (scripts: unknown): FixtureOptions => archive({ conformsTo: PROFILE_1_40, serviceWorkerScripts: scripts });
+    expect(await run(at140([{ url: "https://site.test/sw.js" }, {}]))).toEqual([]);
+    expect(keys(await run(at140(["https://site.test/sw.js"])))).toEqual([`${RULE}.scripts-not-objects`]);
+    expect(keys(await run(at140([{ url: 1 }])))).toEqual([`${RULE}.scripts-not-objects`]);
+  });
+
+  it("1.40.0: 同じ url を 2 度持てば scripts-duplicate ／ url の無い object がいくつ在っても言わない", async () => {
+    const at140 = (scripts: unknown): FixtureOptions => archive({ conformsTo: PROFILE_1_40, serviceWorkerScripts: scripts });
+    expect(keys(await run(at140([{ url: "https://site.test/sw.js" }, { url: "https://site.test/sw.js" }])))).toEqual([`${RULE}.scripts-duplicate`]);
+    expect(await run(at140([{}, {}]))).toEqual([]);
   });
 
   it("1.38.0 を名乗る archive には当てない（欄が無くても、並びが逆でも）", async () => {

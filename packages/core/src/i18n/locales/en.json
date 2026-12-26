@@ -564,5 +564,6 @@
   "browserhive/service-workers.scripts-not-strings": "browserhive:capture.serviceWorkerScripts is not an array of strings",
   "browserhive/service-workers.scripts-duplicate": "browserhive:capture.serviceWorkerScripts lists {url} more than once",
   "browserhive/service-workers.bad-target": "{surt}: an index line carries target {value}; BrowserHive WACZ Profile 1.39.0 allows only service_worker and shared_worker",
-  "browserhive/service-workers.page-line-first": "{surt} {timestamp}: a line without target comes before a line with it; readers serve the last line of a key and timestamp, so they would serve the worker's response instead of the page's"
+  "browserhive/service-workers.page-line-first": "{surt} {timestamp}: a line without target comes before a line with it; readers serve the last line of the same kind for a key and timestamp, so they can serve the worker's response instead of the page's",
+  "browserhive/service-workers.scripts-not-objects": "browserhive:capture.serviceWorkerScripts is not an array of objects whose url, when present, is a string (BrowserHive WACZ Profile 1.40.0)"
 }

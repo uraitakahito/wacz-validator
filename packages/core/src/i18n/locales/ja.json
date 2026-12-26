@@ -564,5 +564,6 @@
   "browserhive/service-workers.scripts-not-strings": "browserhive:capture.serviceWorkerScripts が文字列の配列ではありません",
   "browserhive/service-workers.scripts-duplicate": "browserhive:capture.serviceWorkerScripts が {url} を 2 度以上持ちます",
   "browserhive/service-workers.bad-target": "{surt}: 索引の行の target が {value}。BrowserHive WACZ Profile 1.39.0 が許すのは service_worker と shared_worker だけ",
-  "browserhive/service-workers.page-line-first": "{surt} {timestamp}: target を持たない行が、持つ行より前に在ります。読み手は鍵と時刻の最後の行を配るので、ページの受けた応答でなく worker の応答が配られます"
+  "browserhive/service-workers.page-line-first": "{surt} {timestamp}: target を持たない行が、持つ行より前に在ります。読み手は鍵と時刻の同じ種類の行の最後を配るので、ページの受けた応答でなく worker の応答が配られえます",
+  "browserhive/service-workers.scripts-not-objects": "browserhive:capture.serviceWorkerScripts が、url（在れば文字列）を持つ object の配列ではありません（BrowserHive WACZ Profile 1.40.0）"
 }

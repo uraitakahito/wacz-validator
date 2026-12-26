@@ -1117,7 +1117,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#service-worker-scripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
@@ -2757,7 +2757,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#service-worker-scripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
@@ -4367,7 +4367,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §serviceWorkerScripts",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#service-worker-scripts",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.40.0/#service-worker-scripts",
         },
         {
           "label": "BrowserHive WACZ Profile §Archive files",
