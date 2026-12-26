@@ -464,6 +464,8 @@ export interface WarcResponseSpec {
   truncated?: string;
   /** `WARC-Date`。省けば `2026-05-13T00:00:00Z`。 */
   date?: string;
+  /** HTTP の見出しに足す行（`content-length` の後ろ。`Content-Range`・`ETag` など）。名前の綴りはそのまま書く。 */
+  httpHeaders?: readonly (readonly [string, string])[];
 }
 
 /**
@@ -718,6 +720,7 @@ const buildResponseBytes = (idx: number, spec: WarcResponseSpec, badDigest = fal
         `HTTP/1.1 ${String(status)} ${status === 200 ? "OK" : "Status"}`,
         `content-type: ${spec.mime}`,
         `content-length: ${String(body.byteLength)}`,
+        ...(spec.httpHeaders ?? []).map(([name, value]) => `${name}: ${value}`),
         "",
         "",
       ].join("\r\n"),
