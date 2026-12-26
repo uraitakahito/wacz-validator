@@ -74,8 +74,8 @@ export const browserhiveWarcFilesRule: ValidationRule = {
     {
       label: "BrowserHive WACZ Profile §Archive files",
       url: {
-        en: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files",
-        ja: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/ja/#archive-files",
+        en: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/#archive-files",
+        ja: "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.39.0/ja/#archive-files",
       },
     },
   ],

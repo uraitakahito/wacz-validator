@@ -558,5 +558,11 @@
   "warc/recording-complete.desc": "browserhive: 未完了/失敗として記録された取得(BrowserHive WARC の metadata レコード)の多さを可視化する",
   "warc/recording-complete.incomplete": "記録された取得 {total} 件のうち {incomplete} 件が未完了または失敗({percent}%)",
   "warc/storage-store.desc": "archive/ のどの WARC も DEFLATE ではなく STORE(0)で格納する必要がある",
-  "warc/storage-store.zip-compressed": "{entry} は zip 圧縮されています(method {method}) — CDXJ の offset で正しく seek できるよう STORE(0)にすべきです"
+  "warc/storage-store.zip-compressed": "{entry} は zip 圧縮されています(method {method}) — CDXJ の offset で正しく seek できるよう STORE(0)にすべきです",
+  "browserhive/service-workers.desc": "BrowserHive WACZ Profile 1.39.0: browserhive:capture.serviceWorkerScripts は文字列の配列で同じ URL を 2 度持たず、CDXJ の索引の target は service_worker か shared_worker で、鍵と時刻を同じくする行では target を持たない行が持つ行の後ろに来るか。",
+  "browserhive/service-workers.scripts-missing": "browserhive:capture に serviceWorkerScripts がありません（BrowserHive WACZ Profile 1.39.0 の必須。空の配列は「service worker は動いていなかった」）",
+  "browserhive/service-workers.scripts-not-strings": "browserhive:capture.serviceWorkerScripts が文字列の配列ではありません",
+  "browserhive/service-workers.scripts-duplicate": "browserhive:capture.serviceWorkerScripts が {url} を 2 度以上持ちます",
+  "browserhive/service-workers.bad-target": "{surt}: 索引の行の target が {value}。BrowserHive WACZ Profile 1.39.0 が許すのは service_worker と shared_worker だけ",
+  "browserhive/service-workers.page-line-first": "{surt} {timestamp}: target を持たない行が、持つ行より前に在ります。読み手は鍵と時刻の最後の行を配るので、ページの受けた応答でなく worker の応答が配られます"
 }
