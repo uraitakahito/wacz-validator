@@ -193,6 +193,14 @@ describe("browserhive/interrupted-listed", () => {
     expect(await run(archive([], { metadata: [unfinished({ status: "206" })] }))).toEqual([bad("no-method", { url: V }, WARC)]);
   });
 
+  it("1.35.0 を名乗る archive では reason: evicted の記録を数えない（載せれば unrecorded） ／ 1.34.0 では数える（載せないと unlisted）", async () => {
+    const PROFILE_1_35 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.35.0/";
+    const evicted = [unfinished({ reason: "evicted", method: "GET", status: "200" })];
+    expect(await run(archive([], { metadata: evicted, conformsTo: PROFILE_1_35 }))).toEqual([]);
+    expect(await run(archive([V], { metadata: evicted, conformsTo: PROFILE_1_35 }))).toEqual([bad("unrecorded", { url: V }, WARC)]);
+    expect(await run(archive([], { metadata: evicted }))).toEqual([bad("unlisted", { url: V })]);
+  });
+
   it("1.34.0 より前を名乗る archive には当てない", async () => {
     expect(await run(archive(undefined, { metadata: cut, conformsTo: PROFILE_1_33 }))).toEqual([]);
   });
