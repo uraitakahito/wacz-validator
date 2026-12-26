@@ -27,7 +27,9 @@
  *     `WARC-Block-Digest` と `WARC-Payload-Digest` が在り（sha256 なら）block を言う。block が WebP の静止画
  *   - metadata: resource ごとにちょうど 1 つ。`WARC-Target-URI`・`WARC-Date` が resource と同じで、`screenshot`・
  *     `document-uri`・`viewport`・`device-pixel-ratio`・`image-size` を持ち、`action`・`truncated`・`window`・`snapshot` を
- *     持たない。`screenshot` が URI の中の時点、URI の中の URL が `document-uri` から fragment を除いた物。`viewport`・
+ *     持たない。`document-record` は、在れば archive の `response` の記録を名指す（別の本の記録でよい。無いことは
+ *     `browserhive/document-recorded` が warning で言う）。`screenshot` が URI の中の時点、URI の中の URL が
+ *     `document-uri` から fragment を除いた物。`viewport`・
  *     `image-size`・`device-pixel-ratio` が WARC Profile の書式。`image-size` が画像自身の幅と高さ
  *   - resource も metadata も `WARC-Concurrent-To` を持たない
  *   - `screenshot` の欄を持つ metadata が、スクリーンショットの resource を指す
@@ -75,6 +77,7 @@ import { afterCaptureScriptsStage, isRecord, profileAtLeast, readCapture } from 
 import { readTraceLines } from "../browserhive-trace.js";
 import type { MsgParams } from "../../i18n/translate.js";
 import type { Issue, IssueLocation, ValidationRule } from "../domain.js";
+import { readResponses } from "../response-records.js";
 import { compareSha256 } from "./warc-payload-digest.js";
 
 const RULE = "browserhive/screenshots";
@@ -441,6 +444,8 @@ export const browserhiveScreenshotsRule: ValidationRule = {
 
     // ---- WARC のレコードの組 ----
     const paired = new Set<Metadata>();
+    /** `document-record` を照らすときだけ読む。 */
+    let responses: Awaited<ReturnType<typeof readResponses>> | undefined;
     const stages = screenshotStages(capture["conformsTo"]);
     for (const shot of shots) {
       const uri = getHeader(shot.record, "WARC-Target-URI") ?? "";
@@ -483,6 +488,15 @@ export const browserhiveScreenshotsRule: ValidationRule = {
       }
       const absent = REQUIRED_FIELDS.filter((name) => field(metadata.fields, name) === undefined);
       if (absent.length > 0) issue("metadata-field-missing", { url: uri, fields: absent.join(", ") }, at(metadata));
+      // document-record は、在れば archive の response の記録を名指す。無いことはここでは言わない
+      // （browserhive/document-recorded が warning で言う）。
+      const documentRecord = field(metadata.fields, "document-record");
+      if (documentRecord !== undefined) {
+        responses ??= await readResponses(wacz);
+        if (!responses.has(documentRecord.replace(/^<(.*)>$/, "$1"))) {
+          issue("document-record", { url: uri, record: documentRecord }, at(metadata));
+        }
+      }
       const carried = FORBIDDEN_FIELDS.filter((name) => field(metadata.fields, name) !== undefined);
       if (carried.length > 0) issue("metadata-field-forbidden", { url: uri, fields: carried.join(", ") }, at(metadata));
 
