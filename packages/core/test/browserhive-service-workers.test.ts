@@ -81,6 +81,13 @@ describe("browserhive/service-workers", () => {
     expect(keys(await run(archive({ index: [page, sw] })))).toEqual([`${RULE}.page-line-first`]);
   });
 
+  it("鍵と時刻を同じくする行が隣り合わなくても（索引が整列していなくても）、ページの行の後ろの worker の行を言う", async () => {
+    const sw = line("a.json", "20261227010203", { target: "service_worker" });
+    const page = line("a.json", "20261227010203");
+    const other = line("b.json", "20261227010203");
+    expect(keys(await run(archive({ index: [page, other, sw] })))).toEqual([`${RULE}.page-line-first`]);
+  });
+
   it("時刻が違えば並びを問わない（読み手は時刻の近さで選ぶ）", async () => {
     expect(await run(archive({ index: [line("a.json", "20261227010203"), line("a.json", "20261227010204", { target: "service_worker" })] }))).toEqual([]);
   });
@@ -97,9 +104,9 @@ describe("browserhive/service-workers", () => {
     expect(keys(await run(at140([{ url: 1 }])))).toEqual([`${RULE}.scripts-not-objects`]);
   });
 
-  it("1.40.0: 同じ url を 2 度持てば scripts-duplicate ／ url の無い object がいくつ在っても言わない", async () => {
+  it("1.40.0: 同じ url の object も、url の無い object がいくつ在っても言わない（置き換えで別の URL が同じ字になりうる）", async () => {
     const at140 = (scripts: unknown): FixtureOptions => archive({ conformsTo: PROFILE_1_40, serviceWorkerScripts: scripts });
-    expect(keys(await run(at140([{ url: "https://site.test/sw.js" }, { url: "https://site.test/sw.js" }])))).toEqual([`${RULE}.scripts-duplicate`]);
+    expect(await run(at140([{ url: "https://site.test/sw.js?v=***" }, { url: "https://site.test/sw.js?v=***" }]))).toEqual([]);
     expect(await run(at140([{}, {}]))).toEqual([]);
   });
 

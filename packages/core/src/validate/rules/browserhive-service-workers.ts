@@ -4,14 +4,15 @@
  * BrowserHive WACZ Profile 1.39.0 は、ページの要求に service worker を答えさせず（迂回）、service worker 自身の交信を
  * 記録する。それに伴う 2 つの MUST を見る。
  *
- *   - `browserhive:capture.serviceWorkerScripts` が在り、同じ URL を 2 度持たない（取り込みの間に動いていた service
- *     worker の script。空は「動いていなかった」）。1.39.0 では URL の文字列の配列、1.40.0 からは script ごとの object の
- *     配列で、`url` は文字列（方針と伏せた文書の時は書かないので、在れば文字列であることだけを見る）
+ *   - `browserhive:capture.serviceWorkerScripts` が在る（取り込みの間に動いていた service worker の script。空は
+ *     「動いていなかった」）。1.39.0 では URL の文字列の配列で、同じ URL を 2 度持たない。1.40.0 からは script ごとの
+ *     object の配列で、`url` は在れば文字列（方針と伏せた文書の時は書かない。隠す値を置き換えると別の 2 つの URL が
+ *     同じ字になりうるので、同じ url は咎めない）
  *   - 索引（`indexes/index.cdxj`）の行の `target` は `"service_worker"` か `"shared_worker"` だけで、鍵と時刻を同じくする
  *     行どうしでは、`target` を持たない行が持つ行より後ろに来る。読み手（wabac）は同じ URL・同じ秒の同じ種類の行の最後を
  *     残すので、並びが逆だと、worker が同じ秒に同じ URL を取って同じ種類の答えを受けた時に、ページの受けた応答でなく
- *     worker の応答が配られうる。照らすのは隣り合う行だけ: 索引は鍵と時刻で整列しているので（`cdxj/*` が見る）、
- *     同じ鍵と時刻の行は隣り合う
+ *     worker の応答が配られうる。索引の整列を見る規則は無いので、隣り合う行に限らず、鍵と時刻を同じくする行をみな
+ *     file の順に照らす
  *
  * どの行がページの木の応答で、どの行が worker の応答かは、`target` の有無でしか言えない。だから「worker の行が
  * `target` を持つか」は、ここでは見られない（WARC の記録はどの target の物かを持たない）。
@@ -79,7 +80,7 @@ export const browserhiveServiceWorkersRule: ValidationRule = {
       }
       if (shapeBroken) issues.push({ rule: RULE, severity: "error", messageKey: shapeKey, params: {} });
       const seen = new Set<string>();
-      for (const url of urls) {
+      for (const url of objects ? [] : urls) {
         if (seen.has(url)) issues.push({ rule: RULE, severity: "error", messageKey: `${RULE}.scripts-duplicate`, params: { url } });
         seen.add(url);
       }
@@ -89,7 +90,8 @@ export const browserhiveServiceWorkersRule: ValidationRule = {
     // 索引が無い・読めないことは cdxj/* の規則が言う。
     if (buf) {
       const { entries } = parseCdxj(buf.toString("utf-8"));
-      let previous: { key: string; target: boolean } | undefined;
+      // 鍵と時刻ごとに、target を持たない行をもう見たか。
+      const pageLineSeen = new Set<string>();
       for (const entry of entries) {
         const target = entry.fields["target"];
         if (target !== undefined && (typeof target !== "string" || !TARGETS.has(target))) {
@@ -103,7 +105,7 @@ export const browserhiveServiceWorkersRule: ValidationRule = {
         }
         const key = `${entry.surt} ${entry.timestamp}`;
         const has = target !== undefined;
-        if (previous?.key === key && !previous.target && has) {
+        if (has && pageLineSeen.has(key)) {
           issues.push({
             rule: RULE,
             severity: "error",
@@ -112,7 +114,7 @@ export const browserhiveServiceWorkersRule: ValidationRule = {
             location: { entry: CDXJ_ENTRY },
           });
         }
-        previous = { key, target: has };
+        if (!has) pageLineSeen.add(key);
       }
     }
     return ok(issues);
