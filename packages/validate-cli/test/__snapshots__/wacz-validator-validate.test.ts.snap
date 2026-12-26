@@ -897,7 +897,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
@@ -1483,7 +1483,7 @@ exports[`cli — JSON output shape (default) > gzipped CDXJ JSON snapshot 1`] = 
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
@@ -2515,7 +2515,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
@@ -3101,7 +3101,7 @@ exports[`cli — JSON output shape (default) > missing-profile JSON snapshot 1`]
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
@@ -4103,7 +4103,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
@@ -4689,7 +4689,7 @@ exports[`cli — JSON output shape (default) > valid WACZ JSON snapshot 1`] = `
       "docs": [
         {
           "label": "BrowserHive WACZ Profile §settings",
-          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.22.0/#settings",
+          "url": "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings",
         },
       ],
       "outcome": "excluded",
