@@ -161,6 +161,18 @@ describe("browserhive/interrupted-listed", () => {
     }
   });
 
+  it("全体を覆う組と、ETag か N の違う別の 206 が並んでも載らない ／ どの組も覆わなければ載る", async () => {
+    const covering = [part("bytes 0-199/200", '"x"'), part("bytes 0-99/300", '"y"'), part("bytes 0-99/*")];
+    expect(await run(archive([], { metadata: cut, responses: covering }))).toEqual([]);
+    const neither = [part("bytes 0-99/200", '"x"'), part("bytes 0-99/300", '"y"')];
+    expect(await run(archive([], { metadata: cut, responses: neither }))).toEqual([bad("unlisted", { url: V })]);
+  });
+
+  it("Content-Range の単位の大文字小文字と前後の空白は問わない ／ 終わりが全体の長さを越える範囲は覆いに数えない", async () => {
+    expect(await run(archive([], { metadata: cut, responses: [part(" Bytes 0-199/200 ")] }))).toEqual([]);
+    expect(await run(archive([], { metadata: cut, responses: [part("bytes 0-200/100")] }))).toEqual([bad("unlisted", { url: V })]);
+  });
+
   it("一覧が空でないのに complete が true なら complete-true", async () => {
     expect(await run(archive([V], { metadata: cut, complete: true }))).toEqual([bad("complete-true", {})]);
   });
