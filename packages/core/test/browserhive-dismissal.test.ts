@@ -16,7 +16,7 @@
  * 正しい形で、不在は「配信されたままのページを保存した」を意味する。ここを
  * 必須にすると、その意味が消える。
  *
- * 版の条件があるので古い browserhive のアーカイブでは走らない —— 版を下げた
+ * バージョンの条件があるので古い browserhive のアーカイブでは走らない —— バージョンを下げた
  * ケースを 1 つ置いて、「見ていない」ことが「問題なし」と混ざらないようにする。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -187,12 +187,12 @@ describe("browserhive/dismissal-shape", () => {
   });
 
   /**
-   * 版の下限。`dismissal` は browserhive 8.5.0 で入ったので、それ未満の
+   * バージョンの下限。`dismissal` は browserhive 8.5.0 で入ったので、それ未満の
    * アーカイブに 1.4.0 の MUST を当てて落とすのは検証器として誤り。
    */
   it("8.5.0 未満のアーカイブには当てない", async () => {
     const broken = { selectors: [] };
-    // 8.5.0 なら落ちる形であることを先に確かめる。落ちない形で版だけ下げても、
+    // 8.5.0 なら落ちる形であることを先に確かめる。落ちない形でバージョンだけ下げても、
     // 「見ていない」と「問題なし」が区別できない。
     expect((await run({ dismissal: broken })).length).toBeGreaterThan(0);
     expect(

@@ -37,13 +37,13 @@
  * (BrowserHive WARC Profile 1.3.0) も同じ `document-uri` を持つので、写しと同じに数える —— 写しを撮れず絵だけが残った時点の文書の
  * 身元は、絵の metadata が記録している。
  *
- * **`deny` の扱いは、archive が名乗る WACZ Profile の版 (`conformsTo`) で分ける。** 1.11.0 から、
+ * **`deny` の扱いは、archive が名乗る WACZ Profile のバージョン (`conformsTo`) で分ける。** 1.11.0 から、
  * `deny` の当たった文書は要求されず、`withheld: "deny"` で伏せる。1.10.0 には `deny` の理由が無く、
  * そのころの BrowserHive (v13.0.0〜v17.0.0) は主文書への `deny` で要求を止められずにページを
  * 読んでいた。1.10.0 の archive では `deny` は何も伏せず、`deny` の記録も身元の在り処にならない ——
  * 身元が archive に無いという warning が、その漏れを言う。`conformsTo` が無いか読めなければ、
- * 1.11.0 からの決まりで照らす。呼び手が名乗る producer の版 (`--profile browserhive@x.y.z`)
- * ではなく archive 自身の宣言で分けるのは、同じ rule の中で決まりが変わるため —— 版を名乗らない
+ * 1.11.0 からの決まりで照らす。呼び手が名乗る producer のバージョン (`--profile browserhive@x.y.z`)
+ * ではなく archive 自身の宣言で分けるのは、同じ rule の中で決まりが変わるため —— バージョンを名乗らない
  * 実行でも、古い archive を新しい決まりで落とさない。
  *
  * **値を置き換えた URL には方針を照らさない (WACZ Profile 1.22.0 の urlPolicies)。** 取り込みは置き換える前の URL に方針を
@@ -58,7 +58,7 @@
  * 照らしようがない。
  *
  * **`document` の無い archive は見ない。** WACZ Profile 1.10.0 より前の archive には身元が無く、
- * 照らしようがない。版を渡さずに走らせたとき、古い archive を一斉に落とさないためでもある。
+ * 照らしようがない。バージョンを渡さずに走らせたとき、古い archive を一斉に落とさないためでもある。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.19.0/#document
  *   （`document-uri` は https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots）
@@ -92,14 +92,14 @@ const POLICY_REASONS_1_11: ReadonlySet<string> = new Set([...POLICY_REASONS_1_10
 /** 読んだ文書を言えないときの理由。照らし直すものが無い。 */
 const UNATTRIBUTED = "unattributed";
 
-/** `conformsTo` の URL から読む WACZ Profile の版。`/wacz-profile/1.11.0/` の形。 */
+/** `conformsTo` の URL から読む WACZ Profile のバージョン。`/wacz-profile/1.11.0/` の形。 */
 const CONFORMS_TO_VERSION = /\/wacz-profile\/(\d+)\.(\d+)\.(\d+)\//;
 
 /** after-load の写しの行の `url` の頭。後ろに、その時点の文書の URL（断片なし）が続く。 */
 const AFTER_LOAD_URI = "urn:browserhive:snapshot:after-load:";
 
 /**
- * archive が `deny` を伏せる理由として扱う版 (WACZ Profile 1.11.0 以降) を名乗るか。名乗りが無いか
+ * archive が `deny` を伏せる理由として扱うバージョン (WACZ Profile 1.11.0 以降) を名乗るか。名乗りが無いか
  * 読めなければ、1.11.0 からの決まりで照らす。
  */
 const denyWithholds = (conformsTo: unknown): boolean => {

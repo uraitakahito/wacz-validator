@@ -21,11 +21,11 @@ import { getHeader, type ParsedWarcRecord } from "../wacz/warc-header.js";
 export const STORAGE_ENTRY = "storage/origins.jsonl";
 
 /**
- * この版が読める profile の綴り。**古い順**に並べる。
+ * このバージョンが読める profile の綴り。**古い順**に並べる。
  *
  * 2 つ在るのは `/2` が `/1` の上位互換ではないため —— `valuesRecorded` の意味が
  * 動いており (`/1` は「値を運んでいる」、`/2` は「値を**求められた**」)、
- * producer は WACZ Profile 1.6.0 の MUST に従って版を上げる。検証器が新しい方しか
+ * producer は WACZ Profile 1.6.0 の MUST に従ってバージョンを上げる。検証器が新しい方しか
  * 読めなければ、適合していた古いアーカイブを一斉に落とすことになる。
  */
 export const KNOWN_STORAGE_PROFILES = [
@@ -80,12 +80,12 @@ export interface StorageInventory {
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** `conformsTo` の URL から読む WACZ Profile の版。`/wacz-profile/1.14.0/` の形。 */
+/** `conformsTo` の URL から読む WACZ Profile のバージョン。`/wacz-profile/1.14.0/` の形。 */
 const CONFORMS_TO_VERSION = /\/wacz-profile\/(\d+)\.(\d+)\.(\d+)\//;
 
 /**
- * archive が名乗る WACZ Profile の版 (`conformsTo`) が `major.minor` 以上か。名乗りが無いか読めなければ
- * `false` —— その版で初めて決まった MUST を、何に対して書かれたか分からない archive に当てない。
+ * archive が名乗る WACZ Profile のバージョン (`conformsTo`) が `major.minor` 以上か。名乗りが無いか読めなければ
+ * `false` —— そのバージョンで初めて決まった MUST を、何に対して書かれたか分からない archive に当てない。
  */
 export const profileAtLeast = (conformsTo: unknown, major: number, minor: number): boolean => {
   if (typeof conformsTo !== "string") return false;
@@ -97,22 +97,22 @@ export const profileAtLeast = (conformsTo: unknown, major: number, minor: number
 
 /**
  * capture scripts（取り込みを頼む側が付けて、BrowserHive がページの中で走らせるスクリプト）の後の時点の名。
- * archive が名乗る WACZ Profile の版 (`conformsTo`) で決める: 1.30.0 から `after-capture-scripts`、それより前
- * (名乗りが無いか読めないも) は `after-behaviors`。仕様は版ごとに値を決め、各版は後方互換ではないので、
- * どちらの版でも、もう一方の名は誤り。1.30.0 の WACZ は BrowserHive WARC Profile 1.8.0 と対で出るので、
- * WARC の本の中の名 (写しとスクリーンショットの URI・metadata の欄) も、この版で決める。
+ * archive が名乗る WACZ Profile のバージョン (`conformsTo`) で決める: 1.30.0 から `after-capture-scripts`、それより前
+ * (名乗りが無いか読めないものも) は `after-behaviors`。仕様はバージョンごとに値を決め、各バージョンは後方互換ではないので、
+ * どちらのバージョンでも、もう一方の名は誤り。1.30.0 の WACZ は BrowserHive WARC Profile 1.8.0 と対で出るので、
+ * WARC の本の中の名 (写しとスクリーンショットの URI・metadata の欄) も、このバージョンで決める。
  * storage の目録と値の行の `stage`、snapshots と screenshots の時点の並び、スクリーンショットの URI が、これを使う。
  */
 export const afterCaptureScriptsStage = (conformsTo: unknown): string =>
   profileAtLeast(conformsTo, 1, 30) ? "after-capture-scripts" : "after-behaviors";
 
 /**
- * BrowserHive WARC Profile の版の URL。版ごとの文書を指し、`latest/` は版ではないので通さない。
- * WARC の本は、先頭の warcinfo の `conformsTo` でこれを名乗る（WACZ Profile が名乗る {@link profileAtLeast} の版とは別）。
+ * BrowserHive WARC Profile のバージョンの URL。バージョンごとの文書を指し、`latest/` はバージョンではないので通さない。
+ * WARC の本は、先頭の warcinfo の `conformsTo` でこれを名乗る（WACZ Profile が名乗る {@link profileAtLeast} のバージョンとは別）。
  */
 export const WARC_PROFILE_URL = /^https:\/\/uraitakahito\.github\.io\/browserhive-warc-spec\/(\d+)\.(\d+)\.\d+\/$/;
 
-/** 値が `major.minor` 以上の BrowserHive WARC Profile の版の URL か。版の URL でなければ `false`。 */
+/** 値が `major.minor` 以上の BrowserHive WARC Profile のバージョンの URL か。バージョンの URL でなければ `false`。 */
 export const warcProfileAtLeast = (conformsTo: string, major: number, minor: number): boolean => {
   const match = WARC_PROFILE_URL.exec(conformsTo);
   if (match === null) return false;
@@ -122,7 +122,7 @@ export const warcProfileAtLeast = (conformsTo: string, major: number, minor: num
 
 /**
  * 本の先頭のレコードが warcinfo で、`major.minor` 以上の BrowserHive WARC Profile を名乗るか。
- * 名乗りが無いか読めない本は `false` —— その版で初めて決まった MUST を、何に対して書かれたか分からない本に当てない。
+ * 名乗りが無いか読めない本は `false` —— そのバージョンで初めて決まった MUST を、何に対して書かれたか分からない本に当てない。
  */
 export const warcinfoDeclaresAtLeast = (first: ParsedWarcRecord, major: number, minor: number): boolean =>
   (getHeader(first, "WARC-Type") ?? "").toLowerCase() === "warcinfo" &&

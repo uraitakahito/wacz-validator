@@ -144,7 +144,7 @@ export const browserhiveStorageShapeRule: ValidationRule = {
     // ここで重ねると 1 つの誤りが行数ぶんの issue になる。
     const inventoryProfile = isRecord(storage) ? storage["profile"] : undefined;
     const checkProfile = typeof inventoryProfile === "string";
-    // 時点の名は archive の版で決まる（1.30.0 から after-capture-scripts）
+    // 時点の名は archive のバージョンで決まる（1.30.0 から after-capture-scripts）
     const expectedStage = afterCaptureScriptsStage(capture["conformsTo"]);
 
     for (const { lineNumber, parsed } of lines) {

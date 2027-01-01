@@ -82,7 +82,7 @@ const writeFixture = async (
  * placeholder に置換してから snapshot を取る。
  *
  * `validatorVersion` も checkout で変わる (タグからの隔たり、未コミットの変更、
- * CI の浅い clone では `unknown`)。何を名乗るべきかは「cli — 版」が見る。
+ * CI の浅い clone では `unknown`)。何を名乗るべきかは「cli — バージョン」が見る。
  */
 const stabiliseJson = (text: string): unknown => {
   const parsed = JSON.parse(text) as Record<string, unknown>;
@@ -132,7 +132,7 @@ describe("cli — exit codes", () => {
   });
 });
 
-describe("cli — 版", () => {
+describe("cli — バージョン", () => {
   let tmpDir: string;
   beforeEach(async () => {
     tmpDir = await mkdtemp(join(tmpdir(), "wacz-validator-cli-test-"));
@@ -142,8 +142,8 @@ describe("cli — 版", () => {
   });
 
   // 2026-09-26 まで、報告の validatorVersion も --version も package.json の "0.0.0" を
-  // 名乗っていた。この repo の版はタグにしか無いので、どの build でも "0.0.0" だった。
-  it("報告の validatorVersion と --version は、build したときにタグから決めた版を名乗る", async () => {
+  // 名乗っていた。この repo のバージョンはタグにしか無いので、どの build でも "0.0.0" だった。
+  it("報告の validatorVersion と --version は、build したときにタグから決めたバージョンを名乗る", async () => {
     const path = await writeFixture(tmpDir, "good.wacz");
     const report = JSON.parse((await runCli([path])).stdout) as { validatorVersion: string };
     const named = (await runCli(["--version"])).stdout.trim();

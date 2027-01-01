@@ -8,8 +8,8 @@
  * `record` は `archive/` の `response` のレコードを名指す。
  *
  * 標本は正しい archive（`archive()`）から 1 か所だけを崩して作る。崩した 1 か所を、狙った鍵 1 つだけが言うことを
- * 見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。版の条件は、同じ崩れた archive の
- * 版の名乗りだけを替えて見る。
+ * 見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。バージョンの条件は、同じ崩れた archive の
+ * バージョンの名乗りだけを替えて見る。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -295,7 +295,7 @@ describe("browserhive/trace-shape", () => {
       ]);
     });
 
-    it("browserhive:trace/1 でない版を名乗る行は、そのことだけを言う（その先は見ず、名指した response は名指されたまま）", async () => {
+    it("browserhive:trace/1 でないバージョンを名乗る行は、そのことだけを言う（その先は見ず、名指した response は名指されたまま）", async () => {
       const trace = withLine(2, { profile: "browserhive:trace/2", method: undefined, startedAt: "later" });
       expect(await run(archive({ trace }))).toEqual([bad("unknown-profile", { line: "3", found: '"browserhive:trace/2"' }, 3)]);
       expect(await run(archive({ trace: withLine(3, { profile: undefined }) }))).toEqual([
@@ -534,8 +534,8 @@ describe("browserhive/trace-shape", () => {
     });
   });
 
-  describe("版の条件", () => {
-    /** 版の条件のほかでは必ず落ちる archive。行が壊れ、名指されない response が在る。 */
+  describe("バージョンの条件", () => {
+    /** バージョンの条件のほかでは必ず落ちる archive。行が壊れ、名指されない response が在る。 */
     const broken = (): FixtureOptions =>
       archive({
         warcResponses: [...goodResponses(), { uri: "https://site.test/extra.css", mime: "text/css", body: "p{}" }],
@@ -546,17 +546,17 @@ describe("browserhive/trace-shape", () => {
       expect(await run({ ...broken(), conformsTo: WACZ_1_22 })).toEqual([]);
       const { traceSummary: _dropped, ...bare } = withoutEntry({ conformsTo: WACZ_1_22 });
       expect(await run(bare)).toEqual([]);
-      // 同じ archive でも、1.23.0 を名乗れば落ちる。黙ったのは archive の版のせいで、trace の形のせいではない。
+      // 同じ archive でも、1.23.0 を名乗れば落ちる。黙ったのは archive のバージョンのせいで、trace の形のせいではない。
       expect(await keys(broken())).toEqual(["missing-member", "hop", "started-at-differs", "response-unnamed"]);
       expect(await keys({ ...bare, conformsTo: WACZ_1_23 })).toEqual(["summary-missing", "missing"]);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = broken();
       expect(await run(unnamed)).toEqual([]);
     });
 
-    it("producer の版を添えた実行でも、決めるのは archive の版（skipped にも入らない）", async () => {
+    it("producer のバージョンを添えた実行でも、決めるのは archive のバージョン（skipped にも入らない）", async () => {
       const report = await reportFor(tmpDir, broken(), { name: "browserhive", version: { major: 1, minor: 0, patch: 0 } });
       expect(report.issues.filter((i) => i.rule === RULE)).toHaveLength(4);
       expect((report.skipped ?? []).map((s) => s.rule)).not.toContain(RULE);

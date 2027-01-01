@@ -157,7 +157,7 @@ describe("browserhive/tls-san", () => {
     expect(keys).toContain(`${SAN}.missing`);
   });
 
-  it("san が入る前の版では走らせず、tls-chain だけを残す", async () => {
+  it("san が入る前のバージョンでは走らせず、tls-chain だけを残す", async () => {
     // 走らせなかったことは Report.skipped に残るので、読者は「問題なし」と
     // 「見ていない」を区別できる。ここで確かめるのは、chain の検証まで
     // 道連れにしていないこと。

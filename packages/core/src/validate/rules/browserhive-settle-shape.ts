@@ -19,7 +19,7 @@
  * **値の大きさは見ない。** 何秒待ったか、上限をいくつにしたかは producer が決めること。
  * 期限に当たったこと自体は違反ではなく、`browserhive/settle-deadline` が warning で言う。
  *
- * 版の条件があるのは、`settle` を必須にした 1.7.0 を browserhive が 10.3.0 から名乗るため。
+ * バージョンの条件があるのは、`settle` を必須にした 1.7.0 を browserhive が 10.3.0 から名乗るため。
  * 10.1.0 と 10.2.0 も `settle` を運ぶが、1.6.0 を名乗っており (未定義の member として)、
  * 10.1.0 の形は 1.7.0 と違う。それらに 1.7.0 の MUST を当てて落とすのは検証器として誤り。
  *
@@ -31,7 +31,7 @@ import type { Issue, ValidationRule } from "../domain.js";
 
 const RULE = "browserhive/settle-shape";
 
-/** この版が定める唯一の `strategy`。 */
+/** このバージョンが定める唯一の `strategy`。 */
 const STRATEGY = "fully-loaded";
 
 const isNumber = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v);
@@ -115,7 +115,7 @@ export const browserhiveSettleShapeRule: ValidationRule = {
       if (value === undefined) missing(name);
       else if (!check(value)) wrongType(name, value);
     }
-    // 形が読めても、この版が定めていない組の合図は読みようがない。
+    // 形が読めても、このバージョンが定めていない組の合図は読みようがない。
     if (typeof settle["strategy"] === "string" && settle["strategy"] !== STRATEGY) {
       issues.push({
         rule: RULE,

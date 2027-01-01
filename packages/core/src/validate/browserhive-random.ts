@@ -19,7 +19,7 @@ export const RANDOM_RECORDER = "random/recorder.js";
 /** `random/` のエントリ。どちらも在るか、どちらも無いか。 */
 export const RANDOM_ENTRIES = [RANDOM_ENTRY, RANDOM_RECORDER] as const;
 
-/** 各行が名乗る版。 */
+/** 各行が名乗るバージョン。 */
 export const EXPECTED_RANDOM_PROFILE = "browserhive:random/1";
 
 /** 文書の行（`kind: "document"`）が必ず持つ member。WACZ Profile 1.26.0 §random-lines の並び。 */

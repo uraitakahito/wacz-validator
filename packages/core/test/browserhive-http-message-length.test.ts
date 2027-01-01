@@ -5,8 +5,8 @@
  * 守っている主張は BrowserHive WARC Profile 1.6.0 の Length of the HTTP message。`response` のレコードの HTTP の
  * `Content-Length` は、あるならレコードの持つ本文の長さを言い、HTTP のメッセージは `Transfer-Encoding` を持たない。
  *
- * **落とす標本と通す標本は 1 か所だけ違う。** 長さの値、`Transfer-Encoding` の有無、レコードの種類、warcinfo が名乗る版。
- * どれか 1 つでも同じ形にすると、「見出しの名を大文字で探す」「request も見る」「版を見ない」のような誤った実装が緑で通る。
+ * **落とす標本と通す標本は 1 か所だけ違う。** 長さの値、`Transfer-Encoding` の有無、レコードの種類、warcinfo が名乗るバージョン。
+ * どれか 1 つでも同じ形にすると、「見出しの名を大文字で探す」「request も見る」「バージョンを見ない」のような誤った実装が緑で通る。
  */
 import { describe, expect, it } from "vitest";
 import type { Issue, Report, RuleProfile } from "../src/validate/domain.js";
@@ -213,13 +213,13 @@ describe("browserhive/http-message-length", () => {
       ]);
     });
 
-    it("1.5.0 を名乗る本と、名乗りの無い本には当てない。1.6.0 より新しい版には当てる", async () => {
+    it("1.5.0 を名乗る本と、名乗りの無い本には当てない。1.6.0 より新しいバージョンには当てる", async () => {
       const records = [redirect("Content-Length: 35")];
       expect(await check(records, WARC_1_5)).toEqual([]);
       expect(await check(records, null)).toEqual([]);
       expect(await check(records, `${WARC_PROFILE}/latest/`)).toEqual([]);
       expect((await check(records, WARC_2_0)).map(([key]) => key)).toEqual(["http-length"]);
-      // 版を字で比べると 1.10.0 が 1.6.0 より前に並ぶ。数で比べる。
+      // バージョンを字で比べると 1.10.0 が 1.6.0 より前に並ぶ。数で比べる。
       expect((await check(records, `${WARC_PROFILE}/1.10.0/`)).map(([key]) => key)).toEqual(["http-length"]);
     });
 

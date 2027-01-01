@@ -3,8 +3,8 @@
  *
  * WARC の各記録が、WARC 1.1 の記録の形（§4 File and record model）をしているか。見るのは:
  *
- *   - 版の行: 記録の先頭が `WARC/1.1`。`WARC/<版>` で始まらなければ記録として読まない。1.1 以外の
- *     版（`WARC/1.0` など）は、記録を 1.1 の決まりで見続けた上で、そのことを告げる
+ *   - バージョンの行: 記録の先頭が `WARC/1.1`。`WARC/<バージョン>` で始まらなければ記録として読まない。1.1 以外の
+ *     バージョン（`WARC/1.0` など）は、記録を 1.1 の決まりで見続けた上で、そのことを告げる
  *   - 行: 見出しの行が CRLF で終わり、`name: value` の形をしている。見出しは UTF-8 で読める。
  *     値の折り返し（次の行を空白で始めて続ける）は文法上は合法だが、注釈（#74）は書かないことを勧める
  *   - 区切り: 見出しの後の空行、`Content-Length`（数）ぶんの block、記録を閉じる CRLF CRLF
@@ -12,12 +12,12 @@
  *
  * **ここが言った記録は、他の WARC 1.1 の rule が見ない。** 欄の行が壊れていれば欄が欠けて見え、
  * 長さが合わなければ欄も block も信じられない。同じ欠陥を別の rule が別の言い方で繰り返さない
- * ように、構造に問題のある記録は `warc11-scan.ts` の `sound` で外す。版と折り返しだけは、欄を
+ * ように、構造に問題のある記録は `warc11-scan.ts` の `sound` で外す。バージョンと折り返しだけは、欄を
  * 信じてよい問題として残す。`Content-Length` が無い・数でないこともここが言う（block の終わりが
  * 決まらないため）。
  *
  * Severity: 記録の形が崩れると、読み手は記録の境目を見失い、索引からの読み出しも replay も
- * 壊れるので、どの profile でも `error`。版が 1.1 でないことは spec で `warning`（BrowserHive は
+ * 壊れるので、どの profile でも `error`。バージョンが 1.1 でないことは spec で `warning`（BrowserHive は
  * WARC 1.1 を名乗るので browserhive で `error`、lenient で `info`）。折り返しは推奨なので `info`
  * （browserhive で `warning`）。本の先頭が warcinfo でないことは、どの profile でも `info`。
  * BrowserHive の本については `browserhive/warc-files` が producer の約束として `error` で言う。

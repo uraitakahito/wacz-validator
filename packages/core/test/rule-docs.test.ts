@@ -43,12 +43,12 @@ describe("rule docs", () => {
 
   it("同じ仕様書の同じ節には同じ URL の組が使われている", () => {
     // 出典を rule 側に直書きする形なので、同じ節を指す rule が複数ある
-    // (`#indexes` は 5 rule、`#datapackage-json` は 4 rule)。1 つだけ版を
+    // (`#indexes` は 5 rule、`#datapackage-json` は 4 rule)。1 つだけバージョンを
     // 上げると静かに食い違うので、節で束ねて突き合わせる。
     //
-    // 束ねる鍵は「版の段を除いた URL ＋ アンカー」。アンカーだけで束ねると、別の仕様書の
+    // 束ねる鍵は「バージョンの段を除いた URL ＋ アンカー」。アンカーだけで束ねると、別の仕様書の
     // 同じ名の節 (BrowserHive WARC Profile の `#warcinfo` と WARC 1.1 の `#warcinfo`) が
-    // 同じ節に見える。版の段 (`/1.1.1/`) を除くので、版だけ違う URL は同じ鍵に入って落ちる。
+    // 同じ節に見える。バージョンの段 (`/1.1.1/`) を除くので、バージョンだけ違う URL は同じ鍵に入って落ちる。
     const sectionOf = (url: string): string | undefined => {
       const parsed = new URL(url);
       if (parsed.hash === "") return undefined; // アンカー無しの URL は対象外

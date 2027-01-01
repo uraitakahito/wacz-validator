@@ -48,7 +48,7 @@
  * Base16 で書く (Base32 とだけ比べていたころは、Scoop の正しい digest を全部
  * 「不一致」と言っていた)。BrowserHive は v33.0.0 (WARC Profile 1.8.0) まで
  * padding なしの Base32、v34.0.0 (WARC Profile 1.9.0) から小文字の Base16 で
- * 書く。どちらの版の WACZ も読めるよう、両方を読む。照らし方は
+ * 書く。どちらのバージョンの WACZ も読めるよう、両方を読む。照らし方は
  * `wacz/digest.ts` の `checkLabelledDigest` (`warc/block-digest` と共有)。
  *
  * Severity: `warning`。replay ツールは lookup 時に digest を再検証

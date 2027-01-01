@@ -12,13 +12,13 @@
  *
  *   1. 各行が JSON として読め、profile を名乗っている
  *   2. スナップショットが必須の member を持っている
- *   3. ノードに、この版で許されない property が付いていない
+ *   3. ノードに、このバージョンで許されない property が付いていない
  *   4. 畳まれているはずの role が残っていない
  *
  * 3 と 4 は「刈り込みが宣言どおりに働いたか」を問う検査。producer が規則を
- * 変えたのに profile の版を上げなければ、ここが鳴る。
+ * 変えたのに profile のバージョンを上げなければ、ここが鳴る。
  *
- * 版の条件があるのは、このディレクトリが browserhive 3.8.0 で入ったため。
+ * バージョンの条件があるのは、このディレクトリが browserhive 3.8.0 で入ったため。
  * それ未満では無くて当然で、走らせなかったことは `Report.skipped` に残る。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.1.0/#accessibility
@@ -73,7 +73,7 @@ export const browserhiveAxtreeShapeRule: ValidationRule = {
 
       const profile = parsed["profile"];
       if (profile !== EXPECTED_PROFILE) {
-        // 版が違えば、下の property 検査は別の規則を当てていることになる。
+        // バージョンが違えば、下の property 検査は別の規則を当てていることになる。
         // 判断の材料が無いので、この行はここで打ち切る。
         issues.push({
           rule: "browserhive/axtree-shape",

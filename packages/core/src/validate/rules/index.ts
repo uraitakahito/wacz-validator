@@ -188,7 +188,7 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   browserhiveWaczNameRule,
   // 1 つの交信 (response・request・metadata) が同じ本に在るか (同じく 1.14.0)。
   browserhiveExchangeInOneFileRule,
-  // 各本の warcinfo が BrowserHive WARC Profile の版を 1 つだけ名乗り、全部の本で同じか (WACZ Profile 1.16.0)。
+  // 各本の warcinfo が BrowserHive WARC Profile のバージョンを 1 つだけ名乗り、全部の本で同じか (WACZ Profile 1.16.0)。
   browserhiveWarcinfoDeclaresProfileRule,
   // DOM の写しが、snapshots・WARC の resource と metadata の組・ページ一覧・索引で辻褄が合い、script を持たないか
   // (WACZ Profile 1.17.0・WARC Profile 1.1.0)。
@@ -227,7 +227,7 @@ export const DEFAULT_RULES: readonly ValidationRule[] = [
   browserhiveStorageInventoryRule,
   browserhiveStorageShapeRule,
   // browserhive profile 限定: 記録された tls の san を、同じパッケージに入っている証明書と突き合わせる
-  // (browserhive/tls-chain と対)。san は browserhive 3.7.0 で入ったので版の条件を持つ。
+  // (browserhive/tls-chain と対)。san は browserhive 3.7.0 で入ったのでバージョンの条件を持つ。
   browserhiveTlsSanRule,
   // 包んだ束 (multi-wacz-package。CAPTURE-33) の外にだけ当てる。葉の WACZ では excluded。中の entry が在って無圧縮か・
   // 外の hash と bytes が中と合うか・中が WACZ で入れ子が 1 段か。中の WACZ は engine が 1 本ずつ上の規則で見る。

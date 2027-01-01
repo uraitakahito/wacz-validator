@@ -12,7 +12,7 @@ import type { WaczReader } from "../wacz/reader.js";
 /** 取り込みのログのエントリ。BrowserHive WACZ Profile 1.19.0 から、どの package も持つ（行が無ければ空のファイル）。 */
 export const LOGS_ENTRY = "logs/capture.jsonl";
 
-/** 各行が名乗る版。 */
+/** 各行が名乗るバージョン。 */
 export const EXPECTED_LOG_PROFILE = "browserhive:log/1";
 
 /** 各行が必ず持つ member。WACZ Profile 1.19.0 §logs-lines の並び。 */
@@ -41,7 +41,7 @@ export interface LogLine {
 
 /**
  * JSON Lines のエントリを行に分けて返す。エントリが無ければ `null` —— 在ることを求めるかは、archive が
- * 名乗る版で決まるので、呼び出し側に残す。空の行は飛ばす（ほかの JSON Lines の読み方と同じ）。
+ * 名乗るバージョンで決まるので、呼び出し側に残す。空の行は飛ばす（ほかの JSON Lines の読み方と同じ）。
  * 取り込みの trace `trace/events.jsonl`（`browserhive-trace.ts`）も、同じ読み方をする。
  */
 export const readJsonLines = async (wacz: WaczReader, entry: string): Promise<readonly LogLine[] | null> => {

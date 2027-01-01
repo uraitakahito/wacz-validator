@@ -304,7 +304,7 @@ describe("browserhive/policy-not-truncated", () => {
   });
 });
 
-describe("browserhive/policy-not-truncated — producer の版の条件", () => {
+describe("browserhive/policy-not-truncated — producer のバージョンの条件", () => {
   let tmpDir: string;
   beforeEach(async () => {
     tmpDir = await mkdtemp(join(tmpdir(), "wacz-validator-policy-truncated-version-"));
@@ -324,11 +324,11 @@ describe("browserhive/policy-not-truncated — producer の版の条件", () => 
       selector,
     );
 
-  /** この rule が落とされたかだけを見る。版の条件を持つ rule が増えても、ここは壊れない。 */
+  /** この rule が落とされたかだけを見る。バージョンの条件を持つ rule が増えても、ここは壊れない。 */
   const skippedHere = (report: Report): SkippedRule | undefined =>
     report.skipped?.find((s) => s.rule === RULE);
 
-  it("12.2.0 より前の版では走らず、落としたことが report に残る", async () => {
+  it("12.2.0 より前のバージョンでは走らず、落としたことが report に残る", async () => {
     const report = await reportForBroken({
       name: "browserhive",
       version: { major: 12, minor: 1, patch: 0 },
@@ -343,7 +343,7 @@ describe("browserhive/policy-not-truncated — producer の版の条件", () => 
     expect(report.issues.some((i) => i.rule === RULE)).toBe(true);
   });
 
-  it("版を名乗らなければ走る —— 古い archive の取り違えを洗い出すのに使える", async () => {
+  it("バージョンを名乗らなければ走る —— 古い archive の取り違えを洗い出すのに使える", async () => {
     const report = await reportForBroken({ name: "browserhive" });
     expect(skippedHere(report)).toBeUndefined();
     expect(report.issues.some((i) => i.rule === RULE)).toBe(true);

@@ -13,7 +13,7 @@
  * ワイルドカードは `*` だけ、最初に当たった方針だけが効く。だから `?from=…` の付いた URL に、
  * query を見込まない pattern は当たらない。
  *
- * **版で分けない。** 送らない約束は WACZ Profile の最初の版からある。ただし BrowserHive v17.0.0 までは
+ * **バージョンで分けない。** 送らない約束は WACZ Profile の最初のバージョンからある。ただし BrowserHive v17.0.0 までは
  * 主文書への `deny` で要求を止められず、そのとき記録器は応答を捨てて `action: deny` の記録だけを
  * 書いたので、その漏れはこの rule には見えない (身元が archive に無いという document-withheld の
  * warning が言う)。

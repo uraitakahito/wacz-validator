@@ -22,7 +22,7 @@
  * 書かないのが正しい。不在が「配信されたままのページを保存した」を意味する以上、
  * 在ることを必須にはできない。
  *
- * 版の条件があるのは、`dismissal` が browserhive 8.5.0 で入ったため。それ未満の
+ * バージョンの条件があるのは、`dismissal` が browserhive 8.5.0 で入ったため。それ未満の
  * アーカイブに 1.4.0 の MUST を当てて落とすのは、検証器として誤り。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.4.0/#dismissal

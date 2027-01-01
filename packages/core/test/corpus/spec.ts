@@ -263,7 +263,7 @@ export const CORPUS: CorpusSpec[] = [
   // 記録の並びは warcinfo (0)・応答 (1)・…。`warcRecordPatches` の index はその位置。
   {
     name: "warc11-version-1-0",
-    description: "WARC の記録が WARC/1.0 を名乗る (1.1 の決まりで見て版を告げる。spec で warning)",
+    description: "WARC の記録が WARC/1.0 を名乗る (1.1 の決まりで見てバージョンを告げる。spec で warning)",
     options: { warcVersion: "WARC/1.0" },
     expectRules: ["warc/record-structure"],
   },

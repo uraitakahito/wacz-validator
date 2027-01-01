@@ -563,8 +563,8 @@ export type MemberReport =
 // #region report
 export interface Report {
   /**
-   * この report を作った build の版。CLI と daemon は、build したときに git のタグから
-   * 決めた版を渡す —— タグの上なら `0.31.0`、その先なら `0.31.0+3.gabcdef1`、未コミットの
+   * この report を作った build のバージョン。CLI と daemon は、build したときに git のタグから
+   * 決めたバージョンを渡す —— タグの上なら `0.31.0`、その先なら `0.31.0+3.gabcdef1`、未コミットの
    * 変更があれば `dirty` が付き、タグが見えなければ `unknown`。
    */
   validatorVersion: string;

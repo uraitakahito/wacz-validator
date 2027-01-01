@@ -21,7 +21,7 @@
  *   - `pattern` が文字列でない項目を落とす —— 一致した metadata レコードの
  *     `pattern` はここに並ぶ原文と突き合わせる前提なので、綴りが読めないと
  *     突き合わせようがない
- *   - `action` がこの版の定める 3 つ以外の項目を落とす
+ *   - `action` がこのバージョンの定める 3 つ以外の項目を落とす
  *
  * 在ることそのものは `settings-shape` も見ている。あちらは 1.3.0 の必須 member が
  * 揃っているかを一括で問い、こちらはこの member 固有の意味だけを持つ。
@@ -34,7 +34,7 @@ import type { Issue, ValidationRule } from "../domain.js";
 
 const RULE = "browserhive/url-policies";
 
-/** WACZ Profile 1.3.0 が定める action。ここに無い値は、この版では読めない。 */
+/** WACZ Profile 1.3.0 が定める action。ここに無い値は、このバージョンでは読めない。 */
 const ACTIONS = new Set(["deny", "no-archive", "no-body"]);
 
 export const browserhiveUrlPoliciesRule: ValidationRule = {

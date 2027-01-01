@@ -5,7 +5,7 @@
  * 守っている主張は BrowserHive WACZ Profile 1.14.0 の Archive files。`archive/` には `data-NNN.warc.gz` だけが
  * 000 から飛びなく並び、各本は自分を名指す warcinfo で始まり、最後以外の本は `settings.limits.maxWarcBytes` 以上。
  * WACZ Profile 1.25.0 から、名前は `data-NNN.browserhive.warc.gz` になり、各本は GZIP で圧縮する。照らす名前は
- * archive の名乗る版で選ぶ —— 1.24.0 までを名乗る archive は改名しない。
+ * archive の名乗るバージョンで選ぶ —— 1.24.0 までを名乗る archive は改名しない。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -47,7 +47,7 @@ const archive = (over: { maxWarcBytes?: unknown; second?: Partial<ExtraWarcSpec>
 });
 
 /**
- * 2 本の本を持つ archive を、名乗る版と本の名で組む。`names` は `[1 本目, 2 本目]` の `archive/` からの名。
+ * 2 本の本を持つ archive を、名乗るバージョンと本の名で組む。`names` は `[1 本目, 2 本目]` の `archive/` からの名。
  * `uncompressed` なら 2 本目を gzip せずに置く。
  */
 const named = (

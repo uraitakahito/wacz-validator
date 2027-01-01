@@ -209,7 +209,7 @@ export const MUTATIONS: readonly Mutation[] = [
   }),
   onAxtree("axtree-unknown-property", "browserhive/axtree-shape.unknown-property", (snapshot) => {
     // WACZ Profile が許していない property を 1 つ足す。producer が刈り込み規則を
-    // 変えたのに版を上げなかった、という形をなぞる。
+    // 変えたのにバージョンを上げなかった、という形をなぞる。
     firstNode(snapshot)["focusable"] = true;
     return "最初のノードに focusable を足した(WACZ Profile が許していない property)";
   }),

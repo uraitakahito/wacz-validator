@@ -3,10 +3,10 @@
  * `browserhive/warcinfo-declares-profile` のテスト。
  *
  * 守っている主張は WACZ Profile 1.16.0 の Archive files と BrowserHive WARC Profile 1.0.0 の warcinfo。
- * archive/ の WARC の本は、どれも先頭の warcinfo の `conformsTo` 1 つで BrowserHive WARC Profile の版を
- * 名乗り、1 つの archive の本はどれも同じ版を名乗る。
+ * archive/ の WARC の本は、どれも先頭の warcinfo の `conformsTo` 1 つで BrowserHive WARC Profile のバージョンを
+ * 名乗り、1 つの archive の本はどれも同じバージョンを名乗る。
  *
- * 落とす標本と通す標本は、名乗りの 1 行か archive の版だけが違う —— rule が見ているのがその 1 行で
+ * 落とす標本と通す標本は、名乗りの 1 行か archive のバージョンだけが違う —— rule が見ているのがその 1 行で
  * あることを、区別できる入力で確かめるため。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -87,7 +87,7 @@ describe("browserhive/warcinfo-declares-profile", () => {
   const run = async (options: FixtureOptions, selector: ProfileSelector = { name: "browserhive" }): Promise<Issue[]> =>
     (await reportFor(tmpDir, options, selector)).issues.filter((i) => i.rule === RULE);
 
-  it("どの本も同じ WARC Profile の版を 1 つだけ名乗っていれば、何も言わない", async () => {
+  it("どの本も同じ WARC Profile のバージョンを 1 つだけ名乗っていれば、何も言わない", async () => {
     expect(await run(archive())).toEqual([]);
   });
 
@@ -97,12 +97,12 @@ describe("browserhive/warcinfo-declares-profile", () => {
     ]);
   });
 
-  it("版でない latest/ を名乗っても error —— 名乗りは、書いたときの版を指さなければ辿れない", async () => {
+  it("バージョンでない latest/ を名乗っても error —— 名乗りは、書いたときのバージョンを指さなければ辿れない", async () => {
     const latest = "https://uraitakahito.github.io/browserhive-warc-spec/latest/";
     expect(await run(archive({ first: [`conformsTo: ${latest}`] }))).toEqual([bad("value", { entry: FIRST, found: latest }, FIRST)]);
   });
 
-  it("本ごとに版が違えば、後の本の error", async () => {
+  it("本ごとにバージョンが違えば、後の本の error", async () => {
     expect(await run(archive({ second: { warcinfoLines: [`conformsTo: ${WARC_1_1}`] } }))).toEqual([
       bad("mismatch", { entry: SECOND, found: WARC_1_1, first: FIRST, expected: WARC_1_0 }, SECOND),
     ]);
@@ -135,11 +135,11 @@ describe("browserhive/warcinfo-declares-profile", () => {
   it("WACZ Profile 1.15.0 を名乗る archive には当てない —— そのころの本は WARC 1.1 を名乗るのが決まりどおり", async () => {
     const old = archive({ conformsTo: WACZ_1_15, first: [`conformsTo: ${IIPC}`], second: { warcinfoLines: [`conformsTo: ${IIPC}`] } });
     expect(await run(old)).toEqual([]);
-    // 同じ本でも、1.16.0 を名乗れば落ちる。黙ったのは archive の版のせいで、本の形のせいではない。
+    // 同じ本でも、1.16.0 を名乗れば落ちる。黙ったのは archive のバージョンのせいで、本の形のせいではない。
     expect(await run({ ...old, conformsTo: WACZ_1_16 })).toHaveLength(2);
   });
 
-  it("archive が版を名乗らなければ当てない", async () => {
+  it("archive がバージョンを名乗らなければ当てない", async () => {
     const { conformsTo: _dropped, ...unnamed } = archive({ first: [`conformsTo: ${IIPC}`] });
     expect(await run(unnamed)).toEqual([]);
   });

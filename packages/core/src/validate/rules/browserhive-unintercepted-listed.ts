@@ -13,7 +13,7 @@
  *   - metadata が指す response (`WARC-Refers-To`) が `WARC-Truncated: unspecified` を持つか
  *     (無ければ、WARC だけを読む読み手は空の本文を本物と取り違える)
  *
- * 版の条件は、これを書き始めた BrowserHive 20.0.0。それより前の archive は、届かなかった本文を空の 200 で
+ * バージョンの条件は、これを書き始めた BrowserHive 20.0.0。それより前の archive は、届かなかった本文を空の 200 で
  * 残していた —— この rule では見つけられない (本文が空なのは、送る本文が無かったのと区別できない)。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.13.0/#records-of-bodies-not-kept

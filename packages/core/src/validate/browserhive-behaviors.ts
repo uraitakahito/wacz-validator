@@ -18,16 +18,16 @@ export const CUSTOM_ENTRY = "behaviors/custom.jsonl";
 export const PRELOAD_ENTRY = "preload/scripts.jsonl";
 
 /**
- * 行が `source` の代わりに `digest` を持てる版か。BrowserHive WACZ Profile 1.32.0 から。
+ * 行が `source` の代わりに `digest` を持てるバージョンか。BrowserHive WACZ Profile 1.32.0 から。
  *
  * 1.32.0 は行の `profile` を `/2` に上げ、行を「`profile`・`id` と、`source` か `digest` のちょうどどちらか 1 つ」に
  * 決めた。`settings` の項目は `archive` (`source` か `digest`) を持ち、行と項目は同じ顔ぶれで同じ順に並ぶ。
- * 名乗りが無いか読めない archive には、前の版の決まりを当てる (`profileAtLeast` と同じ扱い)。
+ * 名乗りが無いか読めない archive には、前のバージョンの決まりを当てる (`profileAtLeast` と同じ扱い)。
  */
 export const linesMayCarryDigest = (conformsTo: unknown): boolean =>
   profileAtLeast(conformsTo, 1, 32);
 
-/** `behaviors/custom.jsonl` の行が名乗る値。archive が名乗る WACZ Profile の版で決まる。 */
+/** `behaviors/custom.jsonl` の行が名乗る値。archive が名乗る WACZ Profile のバージョンで決まる。 */
 export const behaviorsLineProfile = (conformsTo: unknown): string =>
   linesMayCarryDigest(conformsTo) ? "browserhive:behaviors/2" : "browserhive:behaviors/1";
 
@@ -97,10 +97,10 @@ export interface CheckedLines {
 }
 
 /**
- * 行の形を検める。`withDigest` が偽なら前の版の決まり (`profile`・`id`・`source`)、真なら 1.32.0 からの決まり
+ * 行の形を検める。`withDigest` が偽なら前のバージョンの決まり (`profile`・`id`・`source`)、真なら 1.32.0 からの決まり
  * (`profile`・`id` と、`source` か `digest` のちょうどどちらか 1 つ)。
  *
- * `profile` が違う行はそこで打ち切る —— 版が違えば、下の member の検査は別の規則を当てていることになる。
+ * `profile` が違う行はそこで打ち切る —— バージョンが違えば、下の member の検査は別の規則を当てていることになる。
  */
 export const checkScriptLines = (
   raw: readonly ScriptLine[],
@@ -197,9 +197,9 @@ const settingsOf = (capture: Record<string, unknown> | undefined): Record<string
  * 1.5.0 で `string[]` から `{ id, origin }[]` になった。古い形（文字の項目）は読まずに飛ばすので、
  * 1.5.0 より前の archive は、持ち込みを何も申告していない archive と同じに読む。
  *
- * それより前の archive に rule が当たらないわけではない。`browserhive/behaviors-shape` の版の条件は
- * producer の版（`browserhive >=8.6.0`）で、archive の版ではなく、`--profile browserhive@<版>` を添えた
- * 実行でしか効かない。版を添えない実行では、どの archive にもこの関数が当たる。
+ * それより前の archive に rule が当たらないわけではない。`browserhive/behaviors-shape` のバージョンの条件は
+ * producer のバージョン（`browserhive >=8.6.0`）で、archive のバージョンではなく、`--profile browserhive@<バージョン>` を添えた
+ * 実行でしか効かない。バージョンを添えない実行では、どの archive にもこの関数が当たる。
  */
 export const customEntriesFromSettings = (
   capture: Record<string, unknown> | undefined,

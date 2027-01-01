@@ -13,8 +13,8 @@ import { afterCaptureScriptsStage } from "./browserhive-storage.js";
 export const SCREENSHOT_URI = "urn:browserhive:screenshot:";
 
 /**
- * archive の版が定める時点。`screenshot` の欄の値で、URI の中にも同じ字で入る。capture scripts の後の時点の名は
- * 版で違う（{@link afterCaptureScriptsStage}）。
+ * archive のバージョンが定める時点。`screenshot` の欄の値で、URI の中にも同じ字で入る。capture scripts の後の時点の名は
+ * バージョンで違う（{@link afterCaptureScriptsStage}）。
  */
 export const screenshotStages = (conformsTo: unknown): readonly string[] => [
   "after-load",
@@ -31,7 +31,7 @@ export const SCREENSHOT_SIZE = /^([1-9]\d*)x([1-9]\d*)$/;
 export const SCREENSHOT_RATIO = /^(?:[1-9]\d*(?:\.\d*[1-9])?|0\.\d*[1-9])$/;
 
 /**
- * スクリーンショットの `WARC-Target-URI` を時点と文書の URL に分ける。頭が違うか、時点が `stages`（archive の版が
+ * スクリーンショットの `WARC-Target-URI` を時点と文書の URL に分ける。頭が違うか、時点が `stages`（archive のバージョンが
  * 定める時点。{@link screenshotStages}）に無いか、URL が空なら `undefined`。
  */
 export const parseScreenshotUri = (

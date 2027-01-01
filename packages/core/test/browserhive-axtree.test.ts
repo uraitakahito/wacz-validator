@@ -6,7 +6,7 @@
  * `datapackage/resources-complete` が、壊れていないかは
  * `datapackage/resource-hashes` が既に見ているので、ここで重ねて確かめない。
  *
- * 版の条件があるので、素の browserhive profile では走らない —— 版を渡さない
+ * バージョンの条件があるので、素の browserhive profile では走らない —— バージョンを渡さない
  * ケースを 1 つ置いて、「見ていない」ことが「問題なし」と混ざらないようにする。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -92,7 +92,7 @@ describe("browserhive/axtree-shape", () => {
   });
 
   it("知らない profile の行は、そこで打ち切る", async () => {
-    // 版が違えば刈り込み規則も違う。別の規則を当てて「違反」と言うほうが害が大きい。
+    // バージョンが違えば刈り込み規則も違う。別の規則を当てて「違反」と言うほうが害が大きい。
     const issues = await runFor(tmpDir, {
       axtree: { ...goodSnapshot(), profile: "browserhive:axtree/99", tree: [{ role: "generic" }] },
     });
@@ -106,8 +106,8 @@ describe("browserhive/axtree-shape", () => {
     expect(issues.map((i) => i.messageKey)).toEqual([`${RULE}.missing-member`]);
   });
 
-  it("この版が許していない property を報告する", async () => {
-    // producer が刈り込み規則を変えたのに profile の版を上げなかった、という形。
+  it("このバージョンが許していない property を報告する", async () => {
+    // producer が刈り込み規則を変えたのに profile のバージョンを上げなかった、という形。
     const snapshot = goodSnapshot();
     snapshot["tree"] = [{ role: "button", name: "押す", focusable: true }];
     const issues = await runFor(tmpDir, { axtree: snapshot });

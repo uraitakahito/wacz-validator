@@ -71,7 +71,7 @@ export const browserhiveHttpMessageLengthRule: ValidationRule = {
       const buf = await wacz.readEntry(entry);
       if (buf === undefined) continue;
       let first = true;
-      /** 本が request にも当たる版（1.7.0 以上）を名乗るか。 */
+      /** 本が request にも当たるバージョン（1.7.0 以上）を名乗るか。 */
       let requests = false;
       for (const member of iterateWarcMembers(buf, { loose: true })) {
         const record = parseWarcRecord(member.raw);

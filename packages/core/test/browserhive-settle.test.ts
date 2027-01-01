@@ -15,7 +15,7 @@
  * 合図を warning で名指しする —— 形の正しい `deadline` が、黙って「問題なし」に紛れない
  * ように。
  *
- * どちらも版の条件があるので古い browserhive のアーカイブでは走らない —— 版を下げた
+ * どちらもバージョンの条件があるので古い browserhive のアーカイブでは走らない —— バージョンを下げた
  * ケースを置いて、「見ていない」ことが「問題なし」と混ざらないようにする。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -170,7 +170,7 @@ describe("browserhive/settle-shape", () => {
     expect(issues.map((i) => i.params?.["member"])).toContain(member);
   });
 
-  it("この版が定めていない strategy は落とす", async () => {
+  it("このバージョンが定めていない strategy は落とす", async () => {
     const issues = await run({ settle: quietSettle({ strategy: "network-idle" }) });
     expect(keys(issues)).toEqual([`${SHAPE}.unknown-strategy`]);
     expect(issues[0]?.params?.["found"]).toBe("network-idle");
@@ -208,11 +208,11 @@ describe("browserhive/settle-shape", () => {
   });
 
   /**
-   * 版の下限。`settle` を必須にした 1.7.0 を browserhive は 10.3.0 から名乗る。10.2.0 は
+   * バージョンの下限。`settle` を必須にした 1.7.0 を browserhive は 10.3.0 から名乗る。10.2.0 は
    * settle を運ぶが 1.6.0 を名乗るので、1.7.0 の MUST を当てて落とすのは誤り。
    */
   it("10.3.0 未満のアーカイブには当てない", async () => {
-    // 10.3.0 なら落ちる形であることを先に確かめる。落ちない形で版だけ下げても、
+    // 10.3.0 なら落ちる形であることを先に確かめる。落ちない形でバージョンだけ下げても、
     // 「見ていない」と「問題なし」が区別できない。
     expect((await run({})).length).toBeGreaterThan(0);
     expect(await run({}, { major: 10, minor: 2, patch: 0 })).toEqual([]);

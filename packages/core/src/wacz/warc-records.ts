@@ -14,7 +14,7 @@
  * 求めてはいない）も、圧縮していない `.warc` も同じ道で読める。
  *
  * 見出しは行ごとに読み、行の終わりが CRLF か LF かを行ごとに見る（CRLF と LF が混ざった見出しも
- * 版の行から読める）。`Content-Length` が無い・数でない・実体と合わないときは、次の記録の頭
+ * バージョンの行から読める）。`Content-Length` が無い・数でない・実体と合わないときは、次の記録の頭
  * （記録を閉じる並びに続く `WARC/`）を探して区切り直す。block がたまたま同じ並びを含むと
  * 区切りを誤るが、それは WARC を block に抱えた記録くらいで、そのときは長さの問題が先に出ている。
  */
@@ -27,9 +27,9 @@ const LFLF = Buffer.from("\n\n");
 const RECORD_HEAD = Buffer.from("WARC/");
 
 export type WarcStructureProblemKind =
-  /** 先頭の行が `WARC/<版>` でない。記録として読まない。 */
+  /** 先頭の行が `WARC/<バージョン>` でない。記録として読まない。 */
   | "no-version-line"
-  /** 版の行は在るが 1.1 でない（`WARC/1.0` など）。記録は 1.1 の決まりで見続ける。 */
+  /** バージョンの行は在るが 1.1 でない（`WARC/1.0` など）。記録は 1.1 の決まりで見続ける。 */
   | "version-not-1-1"
   /** 見出しの行が CRLF でなく LF で終わっている（一部の行だけでも）。 */
   | "lf-line-ending"
@@ -60,7 +60,7 @@ export interface WarcStructureProblem {
   kind: WarcStructureProblemKind;
   /** 見出しの中の 1 始まりの行（行の問題のとき）。 */
   line?: number;
-  /** 見つかった値（版の行・壊れた行の先頭・Content-Length の値）や、折り返された欄の名。 */
+  /** 見つかった値（バージョンの行・壊れた行の先頭・Content-Length の値）や、折り返された欄の名。 */
   found?: string;
   /** `Content-Length` の値と実体の長さ（長さの問題のとき）。 */
   declared?: number;
@@ -73,11 +73,11 @@ export interface InspectedWarcRecord {
   /** 記録の終わりの次の位置。次の記録はここから始まる。 */
   end: number;
   /**
-   * 読めた記録。折り返しは 1 行にまとめ、値の前後の空白は落としてある。版の行が無い・
+   * 読めた記録。折り返しは 1 行にまとめ、値の前後の空白は落としてある。バージョンの行が無い・
    * 空行が無い記録は `null`。
    */
   record: ParsedWarcRecord | null;
-  /** 版の行の版（`"1.1"` など）。版の行が無ければ `undefined`。 */
+  /** バージョンの行に書かれた番号（`"1.1"` など）。その行が無ければ `undefined`。 */
   version?: string;
   problems: WarcStructureProblem[];
   /** `SOUND_KINDS` 以外の問題を持たない。欄の rule が見てよい記録。 */
@@ -215,7 +215,7 @@ const inspectOne = (buf: Buffer, start: number): InspectedWarcRecord => {
 
 /**
  * バイト列（gzip の 1 member を展開したもの、または圧縮していない WARC の本）を、記録ごとに
- * 区切って検める。版の行や空行が無い記録に当たると、そこから先は記録として読まない。
+ * 区切って検める。バージョンの行や空行が無い記録に当たると、そこから先は記録として読まない。
  */
 export const inspectWarcRecords = (buf: Buffer): InspectedWarcRecord[] => {
   const out: InspectedWarcRecord[] = [];

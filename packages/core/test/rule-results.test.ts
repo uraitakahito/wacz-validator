@@ -92,7 +92,7 @@ describe("rule ごとの結果の決め方", () => {
     expect((await run([rule], "lenient")).rules[0]?.outcome).toBe("noted");
   });
 
-  it("profile で外した rule は excluded、版で外した rule は skipped と範囲を持つ", async () => {
+  it("profile で外した rule は excluded、バージョンで外した rule は skipped と範囲を持つ", async () => {
     const report = await run(
       [
         fake("t/excluded", ["error"], { excludeProfiles: ["browserhive"] }),
@@ -107,7 +107,7 @@ describe("rule ごとの結果の決め方", () => {
       ["t/ran", "passed", undefined],
     ]);
     expect(report.rules[0]?.counts).toEqual({ error: 0, warning: 0, info: 0 });
-    // 版で外した rule は、いまの skipped にも同じく載る
+    // バージョンで外した rule は、いまの skipped にも同じく載る
     expect(report.skipped?.map((s) => s.rule)).toEqual(["t/skipped"]);
   });
 

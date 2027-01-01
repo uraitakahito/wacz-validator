@@ -176,7 +176,7 @@ describe("browserhive/deny-enforced", () => {
     });
   });
 
-  it("版で分けない —— 送らない約束は最初の版からある", async () => {
+  it("バージョンで分けない —— 送らない約束は最初のバージョンからある", async () => {
     const report = await reportFor(
       tmpDir,
       { settings: denyTracker, warcResponses: [trackerResponse] },

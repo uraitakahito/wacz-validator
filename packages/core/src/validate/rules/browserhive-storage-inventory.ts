@@ -12,7 +12,7 @@
  * 確かめるのは 5 つ:
  *
  *   1. member が在り、必須の 4 つを持っている
- *   2. profile がこの検証器の読める綴りのいずれかで、stage が archive の名乗る WACZ Profile の版の綴りである
+ *   2. profile がこの検証器の読める綴りのいずれかで、stage が archive の名乗る WACZ Profile のバージョンの綴りである
  *      （1.30.0 から after-capture-scripts、それより前は after-behaviors）
  *   3. 各 origin が「両 area を持つ」か「unreadable」のどちらかである
  *      —— 空の area (keys: 0) と読めなかった origin は別物で、混ぜると
@@ -25,7 +25,7 @@
  * **値そのものは見ない。** 目録は値を持たないと WACZ Profile が言っており、
  * それを確かめるのは形の検査ではなく `storage-shape` の側の仕事。
  *
- * 版の条件があるのは、この member が browserhive 6.0.0 で入ったため。それ未満では
+ * バージョンの条件があるのは、この member が browserhive 6.0.0 で入ったため。それ未満では
  * 無くて当然で、走らせなかったことは `Report.skipped` に残る。1.1.0 を名乗って
  * いないアーカイブに 1.1.0 の MUST を当てて落とすのは、検証器として誤り。
  *
@@ -119,7 +119,7 @@ export const browserhiveStorageInventoryRule: ValidationRule = {
         expected: KNOWN_STORAGE_PROFILES_LABEL,
       });
     }
-    // 時点の名は archive の版で決まる（1.30.0 から after-capture-scripts）
+    // 時点の名は archive のバージョンで決まる（1.30.0 から after-capture-scripts）
     const expectedStage = afterCaptureScriptsStage(capture["conformsTo"]);
     if (storage["stage"] !== expectedStage) {
       push(`${RULE}.unknown-stage`, {

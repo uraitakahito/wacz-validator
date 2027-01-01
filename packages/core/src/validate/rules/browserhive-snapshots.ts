@@ -2,7 +2,7 @@
  * Rule: browserhive/snapshots (error · browserhive profile 限定)
  *
  * 取り込みが撮った DOM の写しを、archive のどこから読んでも同じ物が指されているか。BrowserHive WACZ Profile 1.17.0 は
- * `browserhive:capture.snapshots` に時点ごと（`after-load` と、capture scripts の後の時点。後の時点の名は WACZ Profile 1.30.0 から `after-capture-scripts`、それより前の版は `after-behaviors`）の成り行き —— 撮った写しと、
+ * `browserhive:capture.snapshots` に時点ごと（`after-load` と、capture scripts の後の時点。後の時点の名は WACZ Profile 1.30.0 から `after-capture-scripts`、それより前のバージョンは `after-behaviors`）の成り行き —— 撮った写しと、
  * 撮らなかった理由 —— を並べさせ、ページ一覧（`pages/pages.jsonl`）を写しごとの行にし、写しを索引に載せさせる。
  * BrowserHive WARC Profile 1.1.0 は、写しを `resource` と、それを `WARC-Refers-To` で指す `metadata` の組で書かせる。
  * 見るのは:
@@ -44,7 +44,7 @@
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.17.0/#snapshots
  *   （ページ一覧は 1.18.0 の #pages、索引は #archive-files。#archive-files の出典は 1.25.0 を指す ——
  *   同じ節のスクリーンショットの決まりを `browserhive/screenshots` が、WARC の名前の決まりを
- *   `browserhive/warc-files` が見るので、同じ節は同じ版で指す）と
+ *   `browserhive/warc-files` が見るので、同じ節は同じバージョンで指す）と
  *   https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots
  */
 import { ok } from "../../result.js";
@@ -279,7 +279,7 @@ export const browserhiveSnapshotsRule: ValidationRule = {
 
     // ページ一覧。WACZ Profile 1.18.0 から: 1 行目は文書の行（stage 無し）、その後に写しごとに 1 行を
     // snapshots の順に。1.17.0: 写しごとに 1 行を snapshots の順に、写しが無ければ stage の無い 1 行。
-    // 版は archive が名乗る conformsTo で分ける（store には 1.17.0 の archive も残る）。
+    // バージョンは archive が名乗る conformsTo で分ける（store には 1.17.0 の archive も残る）。
     const documentFirst = profileAtLeast(capture["conformsTo"], 1, 18);
     const pagesBuf = await wacz.readEntry(PAGES_ENTRY);
     const pages = pagesBuf === undefined ? null : readPageLines(pagesBuf.toString("utf-8"));

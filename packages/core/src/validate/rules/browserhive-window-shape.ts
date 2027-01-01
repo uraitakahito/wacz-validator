@@ -7,7 +7,7 @@
  * `WARC-Target-URI` が在ること、`target` が在るなら `page` か `iframe` であること、
  * `action` を持たないこと（送らなかった要求の記録ではない）。
  *
- * **版で分けない。** 1.12.0 より前の archive に `window` の欄は無いので、見るものが無い。
+ * **バージョンで分けない。** 1.12.0 より前の archive に `window` の欄は無いので、見るものが無い。
  *
  * WACZ Profile 1.16.0 から、記録の形は BrowserHive WARC Profile へ移った (1.0.0 の Records of windows not
  * opened)。ウィンドウを開かせないこと自体は、WACZ Profile の windows に残る。

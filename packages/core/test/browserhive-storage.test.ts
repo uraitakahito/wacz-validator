@@ -10,7 +10,7 @@
  *   2. `valuesRecorded` とファイルの有無が **一致する**。読み手はその値だけを見て
  *      「このアーカイブは秘密を運んでいるか」を、本体を開かずに決める。
  *
- * 版の条件があるので、古い browserhive のアーカイブでは走らない —— 版を下げた
+ * バージョンの条件があるので、古い browserhive のアーカイブでは走らない —— バージョンを下げた
  * ケースを 1 つ置いて、「見ていない」ことが「問題なし」と混ざらないようにする。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -28,7 +28,7 @@ const INVENTORY = "browserhive/storage-inventory";
 const SHAPE = "browserhive/storage-shape";
 const V6 = { major: 6, minor: 0, patch: 0 };
 const DIGEST = `sha256:${"0".repeat(64)}`;
-/** capture scripts の後の時点の名が after-capture-scripts になった版と、その前の版。 */
+/** capture scripts の後の時点の名が after-capture-scripts になったバージョンと、その前のバージョン。 */
 const WACZ_1_29 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.29.0/";
 const WACZ_1_30 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.30.0/";
 /** 時点の名が違うと言う 1 件の params（行を持つ storage-shape は line も）。 */
@@ -136,7 +136,7 @@ describe("browserhive/storage-inventory", () => {
     expect(issues.map((i) => i.messageKey)).toContain(`${INVENTORY}.unknown-profile`);
   });
 
-  describe("stage の名は archive の版で決まる（WACZ Profile 1.30.0 から after-capture-scripts）", () => {
+  describe("stage の名は archive のバージョンで決まる（WACZ Profile 1.30.0 から after-capture-scripts）", () => {
     const KEY = `${INVENTORY}.unknown-stage`;
     it("1.30.0 の archive の目録が after-capture-scripts なら何も言わない", async () => {
       expect(await run({ conformsTo: WACZ_1_30, storage: goodInventory({ stage: "after-capture-scripts" }) })).toEqual([]);
@@ -338,7 +338,7 @@ describe("browserhive/storage-shape", () => {
     expect(await run({ storage: goodInventory() })).toEqual([]);
   });
 
-  describe("行の stage の名は archive の版で決まる（WACZ Profile 1.30.0 から after-capture-scripts）", () => {
+  describe("行の stage の名は archive のバージョンで決まる（WACZ Profile 1.30.0 から after-capture-scripts）", () => {
     const KEY = `${SHAPE}.unknown-stage`;
     const NEW = "after-capture-scripts";
     const withLine = (conformsTo: string, stage: string): FixtureOptions => ({

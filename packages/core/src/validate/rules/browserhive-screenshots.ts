@@ -2,7 +2,7 @@
  * Rule: browserhive/screenshots (error / warning · browserhive profile 限定)
  *
  * 取り込みが時点ごとに撮ったスクリーンショットを、package が決まりどおりに持っているか。BrowserHive WACZ Profile 1.24.0 は
- * `browserhive:capture.screenshots` に時点ごと（`after-load` と、capture scripts の後の時点。後の時点の名は WACZ Profile 1.30.0 から `after-capture-scripts`、それより前の版は `after-behaviors`）の成り行き —— 持っている絵と、
+ * `browserhive:capture.screenshots` に時点ごと（`after-load` と、capture scripts の後の時点。後の時点の名は WACZ Profile 1.30.0 から `after-capture-scripts`、それより前のバージョンは `after-behaviors`）の成り行き —— 持っている絵と、
  * 持たない理由 —— を並べさせ、絵に写りうる物を package に残さないと頼まれた取り込みには絵を持たせない。
  * BrowserHive WARC Profile 1.3.0 は、絵を `resource`（block は WebP の静止画）と、それを `WARC-Refers-To` で指す
  * `metadata` の組で書かせる。見るのは:
@@ -54,7 +54,7 @@
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.24.0/#screenshots
  *   （索引は #archive-files。出典は 1.25.0 を指す —— 同じ節を `browserhive/warc-files` と `browserhive/snapshots` も
- *   見るので、同じ節は同じ版で指す）と
+ *   見るので、同じ節は同じバージョンで指す）と
  *   https://uraitakahito.github.io/browserhive-warc-spec/1.3.0/#screenshots
  */
 import { ok } from "../../result.js";

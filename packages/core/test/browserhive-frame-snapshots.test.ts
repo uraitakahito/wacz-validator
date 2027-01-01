@@ -542,11 +542,11 @@ describe("browserhive/frame-snapshots", () => {
       const { frames: _dropped, ...entry } = snapshotEntry();
       const broken = archive({ conformsTo: WACZ_1_26, snapshots: [entry] });
       expect(await run(broken)).toEqual([]);
-      // 同じ archive でも 1.27.0 を名乗れば落ちる。黙ったのは版のせいで、形のせいではない。
+      // 同じ archive でも 1.27.0 を名乗れば落ちる。黙ったのはバージョンのせいで、形のせいではない。
       expect((await run({ ...broken, conformsTo: WACZ_1_27 })).map((i) => i.messageKey)).toContain(`${RULE}.frames`);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = archive({ snapshots: [snapshotEntry({ frames: "none" })] });
       expect(await run(unnamed)).toEqual([]);
     });

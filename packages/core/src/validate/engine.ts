@@ -224,7 +224,7 @@ const applyProfile = (issues: Issue[], rule: ValidationRule, profile: RuleProfil
 /**
  * 渡した rule の全部（`all` の順）を、1 本 1 行の結果に。走らせた rule は自分の箱（`perRule`。`activeRules` と同じ順）
  * の指摘を severity ごとに数え、一番重いもので結果を決める。走らせなかった rule は、profile で外したか
- * （`excluded`）、版で外したか（`skipped`）。
+ * （`excluded`）、バージョンで外したか（`skipped`）。
  */
 const ruleResults = (
   all: readonly ValidationRule[],

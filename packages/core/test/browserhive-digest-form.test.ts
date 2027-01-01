@@ -5,8 +5,8 @@
  * 守っている主張は BrowserHive WARC Profile 1.9.0 の Digests。どの記録の `WARC-Block-Digest`・`WARC-Payload-Digest` も、
  * 値は `sha256:` と小文字の 16 進 64 字。1.8.0 以前を名乗る本（埋めない base32 で書いた）は見ない。
  *
- * **落とす標本と通す標本は 1 か所だけ違う。** 値の書き方、欄の名、記録の種類、warcinfo が名乗る版。どれか 1 つでも
- * 同じ形にすると、「大小を見ない」「Payload しか見ない」「warcinfo を見ない」「版を見ない」のような誤った実装が緑で通る。
+ * **落とす標本と通す標本は 1 か所だけ違う。** 値の書き方、欄の名、記録の種類、warcinfo が名乗るバージョン。どれか 1 つでも
+ * 同じ形にすると、「大小を見ない」「Payload しか見ない」「warcinfo を見ない」「バージョンを見ない」のような誤った実装が緑で通る。
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -142,14 +142,14 @@ describe("browserhive/digest-form", () => {
   it.each([
     ["1.10.0（字で比べると 1.9.0 より小さい）", WARC_1_10],
     ["2.0.0", WARC_2_0],
-  ])("1.9.0 より後の版（%s）を名乗る本も見る", async (_label, declared) => {
+  ])("1.9.0 より後のバージョン（%s）を名乗る本も見る", async (_label, declared) => {
     expect(await run([warcinfo(declared), resource([["WARC-Payload-Digest", base32(BODY)]])])).toHaveLength(1);
   });
 
   it.each([
     ["1.8.0 を名乗る本", warcinfo(WARC_1_8, base32)],
     ["名乗りの無い本", warcinfo(null, base32)],
-    ["版でない latest/ を名乗る本", warcinfo(`${WARC_PROFILE}/latest/`, base32)],
+    ["バージョンでない latest/ を名乗る本", warcinfo(`${WARC_PROFILE}/latest/`, base32)],
   ])("%s は base32 でも見ない", async (_label, first) => {
     expect(await run([first, resource([["WARC-Block-Digest", base32(BODY)], ["WARC-Payload-Digest", base32(BODY)]])])).toEqual([]);
   });
