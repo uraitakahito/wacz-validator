@@ -19,7 +19,7 @@
  *
  * 行:
  *
- *   - `unknown-profile`     `profile` が `browserhive:trace/1`。違う版を名乗る行は、その先を見ない
+ *   - `unknown-profile`     `profile` が `browserhive:trace/1`。違うバージョンを名乗る行は、その先を見ない
  *   - `missing-member`      `profile`・`kind`・`id`・`hop`・`url`・`method`・`startedAt`・`ms`・`outcome` が在る
  *   - `kind`                `kind` が `request`
  *   - `outcome`             `outcome` が決まった値のどれか
@@ -53,7 +53,7 @@
  *
  * **読めない物には照らさない。** 要約の `lines`・`dropped` が 0 以上の整数でなければ、行の数と、名指されて
  * いない `response` を見ない。`hop` が読めない行は並びを見ない。`WARC-Date` の無い記録とは時刻を比べない。
- * 違う版を名乗る行も、`record` が名指す記録は「名指されている」に数える（1 つの崩れで 2 つ言わない）。
+ * 違うバージョンを名乗る行も、`record` が名指す記録は「名指されている」に数える（1 つの崩れで 2 つ言わない）。
  *
  * **archive の中だけでは決められないことは見ない。** 行が producer の作った順に並ぶこと、始まりの届いた要求の
  * すべてに行が在ること、`dropped` が残さなかった行の数であること、切った `url` が `urlCut` を持つこと、
@@ -68,7 +68,7 @@
  * archive と、名乗りが無いか読めない archive には当てない —— そのころの archive では、エントリの不在は何も述べない。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.23.0/#trace-directory
- *   （要約は同じ版の #trace、行は #trace-lines）
+ *   （要約は同じバージョンの #trace、行は #trace-lines）
  */
 import { ok } from "../../result.js";
 import { RFC3339_DATE_TIME } from "../browserhive-logs.js";
@@ -186,13 +186,13 @@ export const browserhiveTraceShapeRule: ValidationRule = {
         continue;
       }
 
-      // 名指された記録は、行の版の名乗りに関わらず数える。
+      // 名指された記録は、行のバージョンの名乗りに関わらず数える。
       const record = parsed["record"];
       const namedFirstAt = typeof record === "string" ? namedBy.get(record) : undefined;
       if (typeof record === "string" && namedFirstAt === undefined) namedBy.set(record, lineNumber);
 
       if (parsed["profile"] !== EXPECTED_TRACE_PROFILE) {
-        // 版が違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
+        // バージョンが違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
         issue("unknown-profile", { line, found: json(parsed["profile"]) }, here);
         continue;
       }

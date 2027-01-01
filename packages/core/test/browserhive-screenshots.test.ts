@@ -46,7 +46,7 @@ import { firedWarc11Rules } from "./fixtures/warc11.js";
 const RULE = "browserhive/screenshots";
 const WACZ_1_23 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.23.0/";
 const WACZ_1_24 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.24.0/";
-/** capture scripts の後の時点の名が after-capture-scripts になった版（それより前は after-behaviors）。 */
+/** capture scripts の後の時点の名が after-capture-scripts になったバージョン（それより前は after-behaviors）。 */
 const WACZ_1_30 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.30.0/";
 const DATAPACKAGE: IssueLocation = { entry: "datapackage.json" };
 const INDEX = "indexes/index.cdxj";
@@ -334,26 +334,26 @@ describe("スクリーンショットのレコードを読む部品", () => {
     it("時点と文書の URL に分ける。URL の中のコロンは URL の物", () => {
       expect(parseScreenshotUri(`urn:browserhive:screenshot:after-behaviors:${DOC_B}`, OLD)).toEqual({ stage: "after-behaviors", url: DOC_B });
     });
-    it("WACZ Profile 1.30.0 からの版では、capture scripts の後の時点を after-capture-scripts で読む", () => {
+    it("WACZ Profile 1.30.0 からのバージョンでは、capture scripts の後の時点を after-capture-scripts で読む", () => {
       expect(NEW).toEqual(["after-load", "after-capture-scripts"]);
       expect(parseScreenshotUri(`urn:browserhive:screenshot:after-capture-scripts:${DOC_B}`, NEW)).toEqual({
         stage: "after-capture-scripts",
         url: DOC_B,
       });
     });
-    it("版の名乗りが無いか読めなければ、1.30.0 より前の名で読む", () => {
+    it("バージョンの名乗りが無いか読めなければ、1.30.0 より前の名で読む", () => {
       expect(screenshotStages(undefined)).toEqual(["after-load", "after-behaviors"]);
       expect(screenshotStages("https://example.test/")).toEqual(["after-load", "after-behaviors"]);
     });
     it.each([
-      ["1.30.0 からの版の、前の名", `urn:browserhive:screenshot:after-behaviors:${DOC_B}`, NEW],
-      ["1.30.0 より前の版の、新しい名", `urn:browserhive:screenshot:after-capture-scripts:${DOC_B}`, OLD],
+      ["1.30.0 からのバージョンの、前の名", `urn:browserhive:screenshot:after-behaviors:${DOC_B}`, NEW],
+      ["1.30.0 より前のバージョンの、新しい名", `urn:browserhive:screenshot:after-capture-scripts:${DOC_B}`, OLD],
     ])("%s は読めない", (_name, uri, stages) => {
       expect(parseScreenshotUri(uri, stages)).toBeUndefined();
     });
     it.each([
       ["写しの URI", `urn:browserhive:snapshot:after-load:${DOC_A}`],
-      ["この版の定めない時点", `urn:browserhive:screenshot:full-page:${DOC_A}`],
+      ["このバージョンの定めない時点", `urn:browserhive:screenshot:full-page:${DOC_A}`],
       ["時点の後ろのコロンが無い", "urn:browserhive:screenshot:after-load"],
       ["URL が空", "urn:browserhive:screenshot:after-load:"],
     ])("%s は読めない", (_name, uri) => {
@@ -419,8 +419,8 @@ describe("browserhive/screenshots", () => {
     return { issues: report.issues.filter((i) => i.rule === RULE), records };
   };
 
-  // 1.30.0 の WACZ と 1.8.0 の WARC は対で出る。時点の名は WACZ Profile の版（conformsTo）だけで決める。
-  describe("capture scripts の後の時点の名は、archive の版で決まる", () => {
+  // 1.30.0 の WACZ と 1.8.0 の WARC は対で出る。時点の名は WACZ Profile のバージョン（conformsTo）だけで決める。
+  describe("capture scripts の後の時点の名は、archive のバージョンで決まる", () => {
     const archive30 = (shot: Shot, conformsTo: string): FixtureOptions =>
       archive({
         conformsTo,
@@ -844,7 +844,7 @@ describe("browserhive/screenshots", () => {
       expect(issues).toEqual([bad("resource-uri", { url: shot.url, stages: "after-load, after-behaviors" }, at(records, "resource"))]);
     });
 
-    it("WARC-Target-URI の時点が、この版の定める 2 つでなければ error（項目の url の形も破れる）", async () => {
+    it("WARC-Target-URI の時点が、このバージョンの定める 2 つでなければ error（項目の url の形も破れる）", async () => {
       const shot: Shot = { ...A, url: `urn:browserhive:screenshot:full-page:${DOC_A}` };
       const { issues, records } = await runWith(onlyAfterLoad({}, shot));
       expect(issues).toEqual([
@@ -1135,7 +1135,7 @@ describe("browserhive/screenshots", () => {
     it("WACZ Profile 1.23.0 を名乗る archive には当てない", async () => {
       const broken = skippedOnly("disabled", { conformsTo: WACZ_1_23, screenshots: "after-load" });
       expect(await run(broken)).toEqual([]);
-      // 同じ archive でも 1.24.0 を名乗れば落ちる。黙ったのは版のせいで、形のせいではない。
+      // 同じ archive でも 1.24.0 を名乗れば落ちる。黙ったのはバージョンのせいで、形のせいではない。
       expect(await run({ ...broken, conformsTo: WACZ_1_24 })).toEqual([bad("shape", { at: "screenshots", found: "string" }, DATAPACKAGE)]);
     });
 
@@ -1151,7 +1151,7 @@ describe("browserhive/screenshots", () => {
       ]);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = skippedOnly("disabled", { screenshots: "after-load" });
       expect(await run(unnamed)).toEqual([]);
     });
@@ -1177,7 +1177,7 @@ describe("browserhive/screenshots", () => {
       expect(report.issues.filter((i) => i.rule === "warc/payload-digest")).toEqual([]);
     });
 
-    it("絵の metadata を、warc/recording-complete は未完了の取得に数えない（どの版を名乗る archive でも）", async () => {
+    it("絵の metadata を、warc/recording-complete は未完了の取得に数えない（どのバージョンを名乗る archive でも）", async () => {
       for (const conformsTo of [WACZ_1_24, WACZ_1_23]) {
         const { report } = await reportOf(archive({ conformsTo }));
         expect(report.issues.filter((i) => i.rule === "warc/recording-complete"), conformsTo).toEqual([]);

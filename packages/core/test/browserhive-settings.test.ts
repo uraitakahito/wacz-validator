@@ -5,12 +5,12 @@
  * この 2 本が守っているのは 2 つの主張:
  *
  *   1. profile 1.3.0 の必須 member が **揃っている**。この検査が無かったせいで、
- *      1.1.0 の `cache` は「どの実装も書かない必須 member」として何版か残った ——
+ *      1.1.0 の `cache` は「どの実装も書かない必須 member」として、いくつかのバージョンのあいだ残った ——
  *      適合を名乗るアーカイブが必須 member を欠いていても、誰も気づけなかった。
  *   2. `urlPolicies` は **一致が 0 でも在る**。空の配列が「濾していない」と
  *      いう主張の綴りなので、不在と空を混ぜると証憑としての意味が消える。
  *
- * 版の条件があるので古い browserhive のアーカイブでは走らない —— 版を下げた
+ * バージョンの条件があるので古い browserhive のアーカイブでは走らない —— バージョンを下げた
  * ケースを 1 つ置いて、「見ていない」ことが「問題なし」と混ざらないようにする。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -171,7 +171,7 @@ describe("browserhive/settings-shape", () => {
       ]);
     });
 
-    it.each(["variables", "secrets"])("後の版（1.32.0）を名乗っても、%s が無ければ落とす", async (member) => {
+    it.each(["variables", "secrets"])("後のバージョン（1.32.0）を名乗っても、%s が無ければ落とす", async (member) => {
       const settings = settings115({ userAgent: "Probe/1 BrowserHive", secretArchive: {} });
       expect(await run({ conformsTo: PROFILE_1_32, settings })).toEqual([]);
       expect(said(await run({ conformsTo: PROFILE_1_32, settings: without(member, settings) }))).toEqual([
@@ -201,13 +201,13 @@ describe("browserhive/settings-shape", () => {
 
     /**
      * **正しい古い archive を落とさない。** 1.14.0 までは、この 2 つを書く決まりが無い。線を 1 つ手前に引き間違えた
-     * 実装（1.14 以上）と、版を見ない実装は、ここで赤くなる。
+     * 実装（1.14 以上）と、バージョンを見ない実装は、ここで赤くなる。
      */
     it("1.14.0 を名乗る archive には当てない", async () => {
       expect(await run({ conformsTo: PROFILE_1_14, settings: goodSettings() })).toEqual([]);
     });
 
-    it("版を名乗らない archive には当てない", async () => {
+    it("バージョンを名乗らない archive には当てない", async () => {
       expect(await run({ settings: goodSettings() })).toEqual([]);
     });
   });
@@ -222,7 +222,7 @@ describe("browserhive/settings-shape", () => {
       expect(await run({ conformsTo: PROFILE_1_19, settings: settings115() })).toEqual([]);
     });
 
-    it("版を名乗らない archive には当てない", async () => {
+    it("バージョンを名乗らない archive には当てない", async () => {
       expect(await run({ settings: goodSettings() })).toEqual([]);
     });
 
@@ -323,7 +323,7 @@ describe("browserhive/settings-shape", () => {
       ).toEqual([]);
     });
 
-    it("版を名乗らない archive には当てない", async () => {
+    it("バージョンを名乗らない archive には当てない", async () => {
       expect(await run({ settings: goodSettings({ secretArchive: { other: "drop" } }) })).toEqual([]);
     });
   });
@@ -380,7 +380,7 @@ describe("browserhive/settings-shape", () => {
       ).toEqual([]);
     });
 
-    it("版を名乗らない archive には当てない", async () => {
+    it("バージョンを名乗らない archive には当てない", async () => {
       expect(await run({ settings: goodSettings() })).toEqual([]);
     });
   });
@@ -464,7 +464,7 @@ describe("browserhive/url-policies", () => {
    * **action がこの rule のもう 1 つの要。** 送られたかどうかを述べるのはこの欄で、
    * 読めない値が入っていると archive は「何かを落とした」までしか言えなくなる。
    */
-  it("この版が定めていない action があれば落とす", async () => {
+  it("このバージョンが定めていない action があれば落とす", async () => {
     const issues = await run({
       settings: goodSettings({
         urlPolicies: [

@@ -116,7 +116,7 @@ describe("fieldValues・fieldRecord", () => {
 });
 
 describe("readNamedFields", () => {
-  it("firstLine で行の番号の数え始めを決める（見出しは版の行の次の 2 行目から）", () => {
+  it("firstLine で行の番号の数え始めを決める（見出しはバージョンの行の次の 2 行目から）", () => {
     expect(readNamedFields(["WARC-Type: warcinfo", " folded"], 2).problems).toEqual([
       { kind: "folded-line", line: 3, found: "WARC-Type" },
     ]);

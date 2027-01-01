@@ -39,14 +39,14 @@ describe("inspectWarcRecords", () => {
     expect(records.every((r) => r.sound)).toBe(true);
   });
 
-  it("WARC/1.0 は版の問題だけで、欄は信じてよい", () => {
+  it("WARC/1.0 はバージョンの問題だけで、欄は信じてよい", () => {
     const lines = metadataHeader(1, BLOCK.length).map((l, i) => (i === 0 ? "WARC/1.0" : l));
     const [one] = inspectWarcRecords(rawRecord(lines, BLOCK));
     expect(one?.problems).toEqual([{ kind: "version-not-1-1", found: "WARC/1.0" }]);
     expect(one?.sound).toBe(true);
   });
 
-  it("版の行が無ければ記録として読まない", () => {
+  it("バージョンの行が無ければ記録として読まない", () => {
     const lines = metadataHeader(1, BLOCK.length).map((l, i) => (i === 0 ? "ARC/1.1" : l));
     const [one] = inspectWarcRecords(rawRecord(lines, BLOCK));
     expect(one?.problems).toEqual([{ kind: "no-version-line", found: "ARC/1.1" }]);

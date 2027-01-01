@@ -3,7 +3,7 @@
  * `warc/record-structure` の試験。
  *
  * 記録の形を 1 か所ずつ壊し、この rule だけが鳴ることを確かめる（欄の rule は形の壊れた記録を
- * 見ない）。版の違いと折り返しだけは欄を信じてよい問題なので、他の rule も記録を見続ける。
+ * 見ない）。バージョンの違いと折り返しだけは欄を信じてよい問題なので、他の rule も記録を見続ける。
  */
 import { describe, expect, it } from "vitest";
 import type { RuleProfile } from "../src/validate/domain.js";
@@ -37,7 +37,7 @@ describe("warc/record-structure", () => {
     expect(await messagesOf(options, "lenient")).toEqual(["info version-not-1-1"]);
   });
 
-  it("版の行の無い member は no-version-line で、記録として読まない", async () => {
+  it("バージョンの行の無い member は no-version-line で、記録として読まない", async () => {
     const report = await reportFor({ warcRawMembers: [Buffer.from("this is not a WARC record\r\n\r\n")] });
     expect(warc11Issues(report).map((i) => [i.messageKey, i.params?.["found"]])).toEqual([
       ["warc/record-structure.no-version-line", "this is not a WARC record"],

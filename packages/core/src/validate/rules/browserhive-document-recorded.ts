@@ -44,7 +44,7 @@
  *
  * Spec: https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/#snapshots と
  *   https://uraitakahito.github.io/browserhive-warc-spec/1.3.0/#screenshots（どちらも metadata の表の
- *   `document-record`。同じ節は、`browserhive/snapshots`・`browserhive/screenshots` と同じ版で指す）
+ *   `document-record`。同じ節は、`browserhive/snapshots`・`browserhive/screenshots` と同じバージョンで指す）
  */
 import { ok } from "../../result.js";
 import { fieldRecord, fieldValues, parseWarcFieldsBody } from "../../wacz/named-fields.js";

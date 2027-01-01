@@ -161,8 +161,8 @@ export interface FixtureOptions {
    */
   extraWarcs?: ExtraWarcSpec[];
   /**
-   * 主の本の全記録の版の行。既定は `WARC/1.1`。`WARC/1.0` や `ARC/1.1` にして
-   * `warc/record-structure` の版の見方を試す。
+   * 主の本の全記録のバージョンの行。既定は `WARC/1.1`。`WARC/1.0` や `ARC/1.1` にして
+   * `warc/record-structure` のバージョンの見方を試す。
    */
   warcVersion?: string;
   /** 主の本の全記録の見出しと終端の改行を LF だけにする（`warc/record-structure` の反証用）。 */
@@ -179,7 +179,7 @@ export interface FixtureOptions {
   warcSegmented?: WarcSegmentedSpec[];
   /**
    * 主の本の末尾に足す生の member。渡したバイト列をそのまま 1 つの gzip member にする。
-   * 記録の形をしていないバイト列（版の行が無い・空行が無い）を作るのに使う。索引には載せない。
+   * 記録の形をしていないバイト列（バージョンの行が無い・空行が無い）を作るのに使う。索引には載せない。
    */
   warcRawMembers?: Buffer[];
   /**
@@ -302,7 +302,7 @@ export interface FixtureOptions {
   document?: Record<string, unknown>;
   /**
    * `browserhive:capture.conformsTo` をそのまま書き込む。undefined なら member ごと書かない。
-   * archive が名乗る profile の版で決まりが変わる rule (1.11.0 の `deny`) の試験に使う。
+   * archive が名乗る profile のバージョンで決まりが変わる rule (1.11.0 の `deny`) の試験に使う。
    */
   conformsTo?: string;
   /**
@@ -572,7 +572,7 @@ export interface WarcRecordPatch {
   contentLength?: number;
   /** この名の見出しの値を途中で折り返し、2 行目を空白で始める（§4 の LWS）。 */
   fold?: string;
-  /** 版の行をこの文字列に置き換える。 */
+  /** バージョンの行をこの文字列に置き換える。 */
   version?: string;
   /** 見出しと終端の改行を LF だけにする。 */
   lineEnding?: "lf";
@@ -989,7 +989,7 @@ const buildWarcGz = (
   });
   for (const raw of opts.rawMembers ?? []) raws.push({ raw, info: { type: "raw" }, verbatim: true });
 
-  // 見出しの書き換え。全記録に効く版・改行と、記録ごとの書き換え。何も無ければバイト列は変えない。
+  // 見出しの書き換え。全記録に効くバージョン・改行と、記録ごとの書き換え。何も無ければバイト列は変えない。
   const global = {
     ...(opts.version !== undefined && { version: opts.version }),
     ...(opts.lineEnding !== undefined && { lineEnding: opts.lineEnding }),

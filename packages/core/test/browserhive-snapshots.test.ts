@@ -35,7 +35,7 @@ const RULE = "browserhive/snapshots";
 const WACZ_1_16 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.16.0/";
 const WACZ_1_17 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.17.0/";
 const WACZ_1_18 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.18.0/";
-/** capture scripts の後の時点の名が after-capture-scripts になった版（それより前は after-behaviors）。 */
+/** capture scripts の後の時点の名が after-capture-scripts になったバージョン（それより前は after-behaviors）。 */
 const WACZ_1_30 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.30.0/";
 const DATAPACKAGE: IssueLocation = { entry: "datapackage.json" };
 const PAGES = "pages/pages.jsonl";
@@ -196,8 +196,8 @@ describe("browserhive/snapshots", () => {
     return { issues: report.issues.filter((i) => i.rule === RULE), records };
   };
 
-  describe("capture scripts の後の時点の名は、archive の版で決まる", () => {
-    // 1.18.0 からの版は、ページの一覧の頭に文書の行（stage 無し）を持つ
+  describe("capture scripts の後の時点の名は、archive のバージョンで決まる", () => {
+    // 1.18.0 からのバージョンは、ページの一覧の頭に文書の行（stage 無し）を持つ
     const docRow = { id: "task-1", url: DOC_A, ts: "2026-11-02T01:20:03.502Z", title: "Shop" };
     const archive30 = (shot: Shot, conformsTo: string): FixtureOptions =>
       archive({
@@ -652,11 +652,11 @@ describe("browserhive/snapshots", () => {
     it("WACZ Profile 1.16.0 を名乗る archive には当てない", async () => {
       const broken = archive({ conformsTo: WACZ_1_16, snapshots: "after-load" });
       expect(await run(broken)).toEqual([]);
-      // 同じ archive でも 1.17.0 を名乗れば落ちる。黙ったのは版のせいで、形のせいではない。
+      // 同じ archive でも 1.17.0 を名乗れば落ちる。黙ったのはバージョンのせいで、形のせいではない。
       expect(await run({ ...broken, conformsTo: WACZ_1_17 })).toEqual([bad("shape", { at: "snapshots", found: "string" }, DATAPACKAGE)]);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = archive({ snapshots: "after-load" });
       expect(await run(unnamed)).toEqual([]);
     });

@@ -546,7 +546,7 @@ describe("browserhive/redacted-records", () => {
       ["1.1.0", WARC_1_1],
       ["1.0.0", `${WARC_PROFILE}/1.0.0/`],
       ["0.9.0", `${WARC_PROFILE}/0.9.0/`],
-      ["版でない latest/", `${WARC_PROFILE}/latest/`],
+      ["バージョンでない latest/", `${WARC_PROFILE}/latest/`],
       ["WARC 1.1 そのもの", "http://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/"],
       ["WACZ Profile の 1.22.0", WACZ_1_22],
     ])("%s を名乗る本は見ない", async (_label, declared) => {

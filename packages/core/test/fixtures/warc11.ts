@@ -57,7 +57,7 @@ export const warc11Issues = (report: Report): Issue[] => report.issues.filter((i
 /** 鳴った WARC 1.1 の rule の名（重複なし・並べ替え済み）。 */
 export const firedWarc11Rules = (report: Report): string[] => [...new Set(warc11Issues(report).map((i) => i.rule))].sort();
 
-/** 見出しの行（版の行を含む）と block から、記録 1 件のバイト列を組む。壊れた形を直に作るため。 */
+/** 見出しの行（バージョンの行を含む）と block から、記録 1 件のバイト列を組む。壊れた形を直に作るため。 */
 export const rawRecord = (lines: readonly (string | Buffer)[], block = "", terminator = "\r\n\r\n"): Buffer =>
   Buffer.concat([
     ...lines.flatMap((line) => [typeof line === "string" ? Buffer.from(line, "utf-8") : line, Buffer.from("\r\n")]),

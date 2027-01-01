@@ -33,14 +33,14 @@ export interface ScannedRecord {
   index: number;
   /** 圧縮した本では member の先頭、圧縮していない本では記録の先頭のバイト位置。 */
   offset: number;
-  /** 版の行の版（`"1.1"` など）。 */
+  /** バージョンの行のバージョン（`"1.1"` など）。 */
   version?: string;
-  /** 見出しの欄。記録として読めなかった（版の行や空行が無い）ときは空。 */
+  /** 見出しの欄。記録として読めなかった（バージョンの行や空行が無い）ときは空。 */
   headers: readonly WarcHeader[];
   /** block の長さ（見つかった実体）。 */
   blockLength: number;
   problems: readonly WarcStructureProblem[];
-  /** 構造の問題が無いか、あっても欄を信じてよいもの（版・折り返し）だけ。欄の rule はこれだけを見る。 */
+  /** 構造の問題が無いか、あっても欄を信じてよいもの（バージョン・折り返し）だけ。欄の rule はこれだけを見る。 */
   sound: boolean;
   /**
    * warcinfo の本文を欄に読んだ結果。構造が健全で、`Content-Type` が `application/warc-fields` で、

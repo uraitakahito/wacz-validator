@@ -9,8 +9,8 @@
  * content-type の方針の分は 1.8.0 から MUST NOT だった。
  *
  * BrowserHive は 12.2.0 より前、上限を超える大きさの本文でこれを取り違えていた —— 方針で
- * 省いた本文を `truncated: too-large` と記録し、`truncatedUrls` に載せていた。版の条件は
- * 規範が揃った 12.2.0 にしてあるが、版を渡さずに走らせれば古い archive にも当たるので、
+ * 省いた本文を `truncated: too-large` と記録し、`truncatedUrls` に載せていた。バージョンの条件は
+ * 規範が揃った 12.2.0 にしてあるが、バージョンを渡さずに走らせれば古い archive にも当たるので、
  * 取り違えた archive を洗い出すのにも使える。
  *
  * 照らし方: `truncatedUrls` の各 URL を、`settings` に記録された方針に照らす。URL の方針は

@@ -76,10 +76,10 @@
  * 前を名乗る archive と、名乗りが無いか読めない archive には当てない。
  *
  * Spec: https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/#frame-snapshots
- *   （記録は同じ版の #frame-snapshot-records、属性は #frame-snapshot-references）と
+ *   （記録は同じバージョンの #frame-snapshot-records、属性は #frame-snapshot-references）と
  *   https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/#snapshot-frames
- *   （名指さない子の写しは同じ版の #snapshots、索引は #archive-files、ページ一覧は #pages。これらの節は
- *   `browserhive/snapshots` が前の版で指すので、出典には載せない）
+ *   （名指さない子の写しは同じバージョンの #snapshots、索引は #archive-files、ページ一覧は #pages。これらの節は
+ *   `browserhive/snapshots` が前のバージョンで指すので、出典には載せない）
  */
 import { ok } from "../../result.js";
 import { fieldRecord, parseWarcFieldsBody } from "../../wacz/named-fields.js";

@@ -27,7 +27,7 @@
  *     https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/#target-uri-characters が、この例外を書く
  *   - `digest-compat-label`・`digest-encoding` は browserhive でも `info`。BrowserHive の digest の書き方は
  *     `browserhive/digest-form` が言う（WARC Profile 1.9.0 から error）。warning にすると、同じ事を 2 本で言い、1.8.0 までの
- *     本（sha256 を padding なしの Base32 で書いた）には、その版の決まりに無い warning が出る
+ *     本（sha256 を padding なしの Base32 で書いた）には、そのバージョンの決まりに無い warning が出る
  *
  * Spec: https://uraitakahito.github.io/warc-specifications/specifications/warc-format/warc-1.1-annotated/#named-fields
  */

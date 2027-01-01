@@ -14,17 +14,17 @@
  *   - `settings.limits.maxWarcBytes` が正の整数
  *
  * **archive 自身の宣言 (`conformsTo`) でも分ける。** 1.14.0 より前の WACZ Profile は WARC の名前も数も
- * 定めていないので、1 本の `data.warc.gz` を持つ古い archive に当てては誤り。呼び手が版を名乗らない
+ * 定めていないので、1 本の `data.warc.gz` を持つ古い archive に当てては誤り。呼び手がバージョンを名乗らない
  * 実行 (`--profile browserhive`) でも、古い archive を一斉に落とさないため。名前は 1.25.0 で
  * `data-NNN.browserhive.warc.gz` に変わったが、それより前を名乗る archive は改名しないので、照らす名前も
- * 名乗りの版で選ぶ (1.24.0 を名乗る archive の新しい名前は誤り、1.25.0 を名乗る archive の古い名前も誤り)。
+ * 名乗りのバージョンで選ぶ (1.24.0 を名乗る archive の新しい名前は誤り、1.25.0 を名乗る archive の古い名前も誤り)。
  *
  * **GZIP の決まり (1.25.0) は、ここで error として見る。** `warc/extension-gzip-match` も `.warc.gz` の名で
  * 中身が gzip でない本を言うが、それは WACZ 1.1.1 の拡張子の決まりで、warning (lenient では info)。
  * GZIP でない本は member に分けて読めないので、先頭の warcinfo は見ない (大きさは見る)。
  *
  * 出典は WACZ Profile 1.25.0 の Archive files を指す。同じ節の写しの索引の決まりを `browserhive/snapshots` が、
- * スクリーンショットの索引の決まり (1.24.0 から) を `browserhive/screenshots` が見るので、同じ節は同じ版で指す
+ * スクリーンショットの索引の決まり (1.24.0 から) を `browserhive/screenshots` が見るので、同じ節は同じバージョンで指す
  * (`rule-docs.test.ts`)。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.25.0/#archive-files

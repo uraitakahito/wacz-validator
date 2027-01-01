@@ -4,7 +4,7 @@
  * `browserhive:capture.settings` が、BrowserHive WACZ Profile 1.3.0 が定める必須 member を
  * すべて持っているか。
  *
- * **この rule が無かったせいで、WACZ Profile と実装が 1 つずれたまま何版か流れた。**
+ * **この rule が無かったせいで、WACZ Profile と実装が 1 つずれたまま、いくつかのバージョンが流れた。**
  * 1.1.0 は `cache` を必須と書いていたが、実装はそれを `session` に畳んだあと
  * WACZ Profile を直しておらず、どの producer も `cache` を書いていなかった。適合を
  * 名乗るアーカイブが必須 member を欠いていても、誰も気づけない状態だった。
@@ -19,19 +19,19 @@
  *
  * `limits` の member は、1.36.0 までは表の説明が挙げるだけで、在ることの MUST が無かった（MUST は `limits` が在ることだけ）。
  * WACZ Profile 1.37.0 から、`limits` は `maxResponseBytes`・`maxTaskBytes`・`maxWarcBytes`・`maxPendingRequests` を 1 以上の整数で
- * 持たなければならない。ここが見るのは `maxWarcBytes` を除く 3 つ —— `maxWarcBytes` は `browserhive/warc-files` が版を問わず同じことを
+ * 持たなければならない。ここが見るのは `maxWarcBytes` を除く 3 つ —— `maxWarcBytes` は `browserhive/warc-files` がバージョンを問わず同じことを
  * 見て error にするので、ここでも見ると同じ欠けが 2 件になる。1.36.0 までを名乗る archive には当てない。
  *
  * `variables` と `secrets` は WACZ Profile 1.15.0 で、`userAgent` は 1.20.0 で、`secretArchive` は 1.22.0 で、`serviceWorkers` は
- * 1.39.0 で必須になった（値の綴りは見ない。後の版が値を足しうる）。
- * **archive 自身の宣言 (`conformsTo`) で分ける** —— それより前の版を名乗る archive には、その member を書く決まりが無い。
+ * 1.39.0 で必須になった（値の綴りは見ない。後のバージョンが値を足しうる）。
+ * **archive 自身の宣言 (`conformsTo`) で分ける** —— それより前のバージョンを名乗る archive には、その member を書く決まりが無い。
  * `variables` と `secrets` は、空の object と空の配列が「1 つも渡されなかった」を述べる。だから空は通し、不在だけを落とす。
  *
  * `secretArchive` は、値を残すと頼まれたシークレットの名前 → `"keep"`。名前は要求が渡したシークレットのどれかなので、
  * 鍵が `settings.secrets` の部分集合で、値が `keep` であることも見る。文には名前だけを書き、欄の値は報告へ写さない
  * —— `keep` でない値が何なのかは分からず、シークレットの値かもしれない。
  *
- * 版の条件があるのは、`urlPolicies` が browserhive 8.0.0 で入ったため。
+ * バージョンの条件があるのは、`urlPolicies` が browserhive 8.0.0 で入ったため。
  * それ未満のアーカイブに 1.2.0 の MUST を当てて落とすのは、検証器として誤り。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.37.0/#settings
@@ -153,7 +153,7 @@ export const browserhiveSettingsShapeRule: ValidationRule = {
       }
     }
 
-    // 版は上の member の一覧と同じ線で切る。名前は要求が渡したシークレットのどれかで、値は keep だけ。
+    // バージョンは上の member の一覧と同じ線で切る。名前は要求が渡したシークレットのどれかで、値は keep だけ。
     const secretArchive = settings["secretArchive"];
     if (profileAtLeast(capture["conformsTo"], 1, 22) && isRecord(secretArchive)) {
       const secrets = settings["secrets"];

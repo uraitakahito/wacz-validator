@@ -10,7 +10,7 @@
  *   2. 項目は、すべて行を持つ。1.32.0 からは、行が `source` か `digest` のちょうどどちらか 1 つを持ち、
  *      項目と行が同じ顔ぶれで同じ順に並び、項目の `archive` が行の持つ物と合う
  *
- * 記録は WACZ Profile 1.8.0 で入ったので、それより前の版を名乗る archive と、名乗りの無い archive には当てない。
+ * 記録は WACZ Profile 1.8.0 で入ったので、それより前のバージョンを名乗る archive と、名乗りの無い archive には当てない。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -163,7 +163,7 @@ describe("browserhive/preload-shape", () => {
       expect(issues[0]?.params?.["id"]).toBe("b");
     });
 
-    it("JSON として読めない行・知らない版の行・source の無い行・空の source を落とす", async () => {
+    it("JSON として読めない行・知らないバージョンの行・source の無い行・空の source を落とす", async () => {
       expect(
         keys(
           await run({
@@ -203,7 +203,7 @@ describe("browserhive/preload-shape", () => {
     });
 
     /**
-     * 版の下限。記録は 1.8.0 で入ったので、それより前を名乗る archive と、名乗りの無い archive に
+     * バージョンの下限。記録は 1.8.0 で入ったので、それより前を名乗る archive と、名乗りの無い archive に
      * この MUST を当てない。落ちる形であることを 1.8.0 で先に確かめる。
      */
     it("1.8.0 より前の archive と、名乗りの無い archive には当てない", async () => {
@@ -245,7 +245,7 @@ describe("browserhive/preload-shape", () => {
       ).toEqual([]);
     });
 
-    it("前の版の形の行 (profile /1) を落とす", async () => {
+    it("前のバージョンの形の行 (profile /1) を落とす", async () => {
       const issues = await at132([{ id: "a", archive: "source" }], [oldLine("a")]);
       expect(keys(issues)).toContain(`${RULE}.unknown-profile`);
     });

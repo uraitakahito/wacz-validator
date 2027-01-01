@@ -5,7 +5,7 @@
  * 見るのは:
  *
  *   - エントリが在る（行が無ければ空のファイル）
- *   - 各行が JSON のオブジェクトで、`profile` が `browserhive:log/1`。違う版を名乗る行は、その先を見ない
+ *   - 各行が JSON のオブジェクトで、`profile` が `browserhive:log/1`。違うバージョンを名乗る行は、その先を見ない
  *   - `profile`・`at`・`ms`・`source`・`level`・`msg` が在る
  *   - `at` が RFC 3339 の時刻（時差つきも通す。UTC かどうかは見ない）、`ms` が 0 以上の整数で前の行の `ms` より
  *     小さくない、`msg` が文字列
@@ -27,7 +27,7 @@
  * archive と、名乗りが無いか読めない archive には当てない —— そのころの archive では、エントリの不在は何も述べない。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.19.0/#logs-directory
- *   （行は同じ版の #logs-lines）
+ *   （行は同じバージョンの #logs-lines）
  */
 import { ok } from "../../result.js";
 import {
@@ -106,7 +106,7 @@ export const browserhiveLogsShapeRule: ValidationRule = {
         continue;
       }
       if (parsed["profile"] !== EXPECTED_LOG_PROFILE) {
-        // 版が違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
+        // バージョンが違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
         issue("unknown-profile", { line, found: json(parsed["profile"]) }, here);
         continue;
       }

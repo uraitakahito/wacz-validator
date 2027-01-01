@@ -37,7 +37,7 @@ const NAME_RULES = new Set([EXTENSION, MARK]);
 const profileUrl = (version: string): string =>
   `https://uraitakahito.github.io/browserhive-specs/wacz-profile/${version}/`;
 
-/** 名乗る版だけを決めた BrowserHive WACZ。名前の rule は中身を名乗りしか見ない。 */
+/** 名乗るバージョンだけを決めた BrowserHive WACZ。名前の rule は中身を名乗りしか見ない。 */
 const declaring = (version: string): FixtureOptions => ({ software: "browserhive/31.0.0", conformsTo: profileUrl(version) });
 
 const http = (url: string): ReportSource => ({ kind: "http", url: url as HttpUrl });

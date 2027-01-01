@@ -163,10 +163,10 @@ describe("browserhive/behaviors-shape", () => {
   });
 
   /**
-   * 版が違えば、下の member 検査は別の規則を当てていることになる。
+   * バージョンが違えば、下の member 検査は別の規則を当てていることになる。
    * 判断の材料が無いので打ち切る —— member 不足としては報告しない。
    */
-  it("知らない版を名乗る行は、そこで打ち切る", async () => {
+  it("知らないバージョンを名乗る行は、そこで打ち切る", async () => {
     const issues = await run({
       settings: settingsWith([]),
       behaviorsCustom: [{ profile: "browserhive:behaviors/9", id: "a" }],
@@ -185,14 +185,14 @@ describe("browserhive/behaviors-shape", () => {
   });
 
   /**
-   * 版の下限。`behaviors/` は browserhive 8.6.0 で入ったので、それ未満の
+   * バージョンの下限。`behaviors/` は browserhive 8.6.0 で入ったので、それ未満の
    * アーカイブに 1.5.0 の MUST を当てて落とすのは検証器として誤り。
    */
   it("8.6.0 未満のアーカイブには当てない", async () => {
     const broken: FixtureOptions = {
       settings: settingsWith([{ id: "x.test:one", origin: "custom" }]),
     };
-    // 8.6.0 なら落ちる形であることを先に確かめる。落ちない形で版だけ下げても、
+    // 8.6.0 なら落ちる形であることを先に確かめる。落ちない形でバージョンだけ下げても、
     // 「見ていない」と「問題なし」が区別できない。
     expect((await run(broken)).length).toBeGreaterThan(0);
     expect(await run(broken, { major: 8, minor: 5, patch: 0 })).toEqual([]);
@@ -207,7 +207,7 @@ describe("browserhive/behaviors-shape", () => {
   });
 
   /**
-   * 前の版の archive には、`digest` の行を認めない。その版の行は `source` を持つ。
+   * 前のバージョンの archive には、`digest` の行を認めない。そのバージョンの行は `source` を持つ。
    */
   it("1.31.0 の archive の、source の無い digest の行を落とす", async () => {
     const issues = await run({
@@ -271,10 +271,10 @@ describe("browserhive/behaviors-shape: WACZ Profile 1.32.0 から", () => {
   });
 
   /**
-   * 境の両側。1.32.0 の形の行は、1.31.0 を名乗る archive では「知らない版」になり、
+   * 境の両側。1.32.0 の形の行は、1.31.0 を名乗る archive では「知らないバージョン」になり、
    * 1.31.0 の形の行は、1.32.0 を名乗る archive で同じく落ちる。
    */
-  it("行の profile は、archive が名乗る版で決まる", async () => {
+  it("行の profile は、archive が名乗るバージョンで決まる", async () => {
     const behaviors = [entry("x.test:one", "source")];
     expect(keys(await run(behaviors, [sourceLine("x.test:one")], WACZ_1_31))).toContain(
       `${RULE}.unknown-profile`,
@@ -282,7 +282,7 @@ describe("browserhive/behaviors-shape: WACZ Profile 1.32.0 から", () => {
     expect(keys(await run(behaviors, [line("x.test:one")], WACZ_1_32))).toContain(
       `${RULE}.unknown-profile`,
     );
-    // 名乗りの無い archive は、前の版の決まりで読む。
+    // 名乗りの無い archive は、前のバージョンの決まりで読む。
     expect(
       await runFor(tmpDir, {
         settings: settingsWith([{ id: "x.test:one", origin: "custom" }]),

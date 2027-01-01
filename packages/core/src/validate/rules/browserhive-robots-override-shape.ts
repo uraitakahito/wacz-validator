@@ -30,7 +30,7 @@
  * **無ければ何も言わない。** 無い package は「何も外していない」か「外したことを申告していない」のどちらかで、
  * どちらも正しい形。
  *
- * **archive 自身の宣言 (`conformsTo`) で分ける。** 1.28.0 以下を名乗る archive と、版を名乗らない archive には
+ * **archive 自身の宣言 (`conformsTo`) で分ける。** 1.28.0 以下を名乗る archive と、バージョンを名乗らない archive には
  * 当てない —— それらが持つ同じ名前の member は、1.29.0 の定める物とは限らない（1.29.0 の Status の注）。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.29.0/#robotsoverride

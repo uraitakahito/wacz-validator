@@ -15,7 +15,7 @@
  * `test/storage/wacz/completeness-evicted.test.ts` と同じ字で書く。
  *
  * **archive 自身の宣言 (`conformsTo`) で分ける。** 1.35.0 より前の archive には `evictedUrls` が無く、追うのを止めた要求の
- * 記録も求められていない (WARC Profile 1.11.0 まで)。browserhive の版ではなく WACZ Profile の版で分けるので、規則は
+ * 記録も求められていない (WARC Profile 1.11.0 まで)。browserhive のバージョンではなく WACZ Profile のバージョンで分けるので、規則は
  * 1.35.0 を名乗る archive を出す browserhive より先に出せる。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.35.0/#completeness-evicted

@@ -28,7 +28,7 @@
  *
  * 行:
  *
- *   - `unknown-profile`     `profile` が `browserhive:random/1`。違う版を名乗る行は、その先を見ない
+ *   - `unknown-profile`     `profile` が `browserhive:random/1`。違うバージョンを名乗る行は、その先を見ない
  *   - `missing-member`      `profile`・`kind` と、文書の行なら `document`・`url`・`frame`・`dpr`、値の行なら
  *                           `document`・`seq`・`api`・`caller` が在る
  *   - `kind`                `kind` が `document` か `draw`
@@ -61,7 +61,7 @@
  * `unexpected` は言わない。在ってはならないエントリの行は見ない（`recorded` が `false` か、文書を伏せた package）。
  *
  * **読めない物には照らさない。** 要約の数が 0 以上の整数でないか、JSON でない行か `kind` の読めない行が在れば、
- * 行の数を比べない。`document` の読めない行は並びを見ない。`WARC-Date` の無い記録とは時刻を比べない。違う版を
+ * 行の数を比べない。`document` の読めない行は並びを見ない。`WARC-Date` の無い記録とは時刻を比べない。違うバージョンを
  * 名乗る行も、文書の番号と `seq` は数える（1 つの崩れで 2 つ言わない）。
  *
  * **archive の中だけでは決められないことは見ない。** 値がページの受け取った物であること（producer が値を
@@ -80,7 +80,7 @@
  * 何も述べない。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/#random-directory
- *   （要約は同じ版の #random、行は #random-lines）
+ *   （要約は同じバージョンの #random、行は #random-lines）
  */
 import { ok } from "../../result.js";
 import {
@@ -266,7 +266,7 @@ export const browserhiveRandomShapeRule: ValidationRule = {
         continue;
       }
 
-      // 文書の番号と seq は、行の版の名乗りに関わらず数える。
+      // 文書の番号と seq は、行のバージョンの名乗りに関わらず数える。
       const kind = parsed["kind"];
       const doc = parsed["document"];
       const seq = parsed["seq"];
@@ -291,7 +291,7 @@ export const browserhiveRandomShapeRule: ValidationRule = {
       }
 
       if (parsed["profile"] !== EXPECTED_RANDOM_PROFILE) {
-        // 版が違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
+        // バージョンが違えば、下の検査は別の規則を当てていることになる。この行はここで打ち切る。
         issue("unknown-profile", { line, found: json(parsed["profile"]) }, here);
         continue;
       }

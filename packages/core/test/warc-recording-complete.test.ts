@@ -255,13 +255,13 @@ describe("producer のバージョンによるゲート", () => {
 
   /**
    * この rule が落とされたかだけを見る。`report.skipped` 全体を固定すると、
-   * 版の条件を持つ rule が別に増えるたびにここが壊れる —— 見たいのは
+   * バージョンの条件を持つ rule が別に増えるたびにここが壊れる —— 見たいのは
    * 「`warc/recording-complete` が走ったか」であって、報告全体の形ではない。
    */
   const skippedHere = (report: Report): SkippedRule | undefined =>
     report.skipped?.find((s) => s.rule === RULE);
 
-  it("バージョンを名乗らなければ従来どおり走る（版で外した rule は skipped に無い）", async () => {
+  it("バージョンを名乗らなければ従来どおり走る（バージョンで外した rule は skipped に無い）", async () => {
     // 既定を「バージョンを問わない」に置いている根拠。ここが崩れると、バージョンを書かない
     // 既存の呼び出しの出力が変わる。この見本は BrowserHive を名乗らない (browserhive:capture が無い) ので、
     // 名乗りの要る rule だけは skipped に not-declared で載る (CAPTURE-33)

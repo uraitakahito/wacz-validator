@@ -9,8 +9,8 @@
  * member と値を持ち、文書の行の `record` は `archive/` の `response` のレコードを名指す。
  *
  * 標本は正しい archive（`archive()`）から 1 か所だけを崩して作る。崩した 1 か所を、狙った鍵 1 つだけが言うことを
- * 見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。版の条件は、同じ崩れた archive の
- * 版の名乗りだけを替えて見る。
+ * 見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。バージョンの条件は、同じ崩れた archive の
+ * バージョンの名乗りだけを替えて見る。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -310,7 +310,7 @@ describe("browserhive/random-shape", () => {
   });
 
   describe("行の member", () => {
-    it("browserhive:random/1 でない版を名乗る行は、そのことだけを言う（その先は見ず、文書の番号と seq は数える）", async () => {
+    it("browserhive:random/1 でないバージョンを名乗る行は、そのことだけを言う（その先は見ず、文書の番号と seq は数える）", async () => {
       expect(await run(archive({ randomValues: withLine(0, { profile: "browserhive:random/2", frame: "top" }) }))).toEqual([
         bad("unknown-profile", { line: "1", found: '"browserhive:random/2"' }, 1),
       ]);
@@ -501,8 +501,8 @@ describe("browserhive/random-shape", () => {
     });
   });
 
-  describe("版の条件", () => {
-    /** 版の条件のほかでは必ず落ちる archive。要約の数が合わず、行が壊れている。 */
+  describe("バージョンの条件", () => {
+    /** バージョンの条件のほかでは必ず落ちる archive。要約の数が合わず、行が壊れている。 */
     const broken = (): FixtureOptions =>
       archive({ randomSummary: { ...summaryOf(goodLines()), documents: 9 }, randomValues: withLine(1, { caller: undefined, value: 2 }) });
 
@@ -512,11 +512,11 @@ describe("browserhive/random-shape", () => {
       expect(await run({ ...broken(), conformsTo: WACZ_1_25 })).toEqual([]);
     });
 
-    it("同じ archive でも、1.26.0 を名乗れば落ちる（黙ったのは archive の版のせい）", async () => {
+    it("同じ archive でも、1.26.0 を名乗れば落ちる（黙ったのは archive のバージョンのせい）", async () => {
       expect(await keys(broken())).toEqual(["missing-member", "value", "count"]);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = broken();
       expect(await run(unnamed)).toEqual([]);
     });

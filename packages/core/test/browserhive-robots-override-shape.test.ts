@@ -7,8 +7,8 @@
  * オブジェクト。どれも文字列で、member ごとに値の決まりを持つ（`reason` の長さは Unicode の code point で数える）。
  *
  * 標本は正しい archive（`archive()`）の申告から 1 か所だけを崩して作る。崩した 1 か所を、狙った指摘 1 つだけが
- * 言うことを見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。版の条件は、同じ崩れた
- * archive の版の名乗りだけを替えて見る。
+ * 言うことを見る —— rule がその 1 か所を見ていることを、区別できる入力で確かめるため。バージョンの条件は、同じ崩れた
+ * archive のバージョンの名乗りだけを替えて見る。
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -229,8 +229,8 @@ describe("browserhive/robots-override-shape", () => {
     });
   });
 
-  describe("版の条件", () => {
-    /** 版の条件のほかでは必ず落ちる archive。 */
+  describe("バージョンの条件", () => {
+    /** バージョンの条件のほかでは必ず落ちる archive。 */
     const broken = (): FixtureOptions => archive("exempt");
 
     it("WACZ Profile 1.28.0 を名乗る archive には当てない（同じ名前の member が何であっても）", async () => {
@@ -238,11 +238,11 @@ describe("browserhive/robots-override-shape", () => {
       expect(await run(archive(overrideWith({ scope: "all" }), { conformsTo: WACZ_1_28 }))).toEqual([]);
     });
 
-    it("同じ archive でも、1.29.0 を名乗れば落ちる（黙ったのは archive の版のせい）", async () => {
+    it("同じ archive でも、1.29.0 を名乗れば落ちる（黙ったのは archive のバージョンのせい）", async () => {
       expect(await run(broken())).toEqual([bad("not-object", { found: "string" })]);
     });
 
-    it("archive が版を名乗らなければ当てない", async () => {
+    it("archive がバージョンを名乗らなければ当てない", async () => {
       const { conformsTo: _dropped, ...unnamed } = broken();
       expect(await run(unnamed)).toEqual([]);
     });

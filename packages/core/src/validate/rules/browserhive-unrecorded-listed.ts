@@ -24,7 +24,7 @@
  * 「全部を持つ」の照らしは `browserhive/interrupted-listed` と同じ (`browserhive-unfinished.ts`)。
  *
  * **archive 自身の宣言 (`conformsTo`) で分ける。** 1.36.0 より前の archive には `unrecordedUrls` が無く、`not-recorded`
- * の記録も定められていない (WARC Profile 1.12.0 まで)。browserhive の版ではなく WACZ Profile の版で分けるので、規則は
+ * の記録も定められていない (WARC Profile 1.12.0 まで)。browserhive のバージョンではなく WACZ Profile のバージョンで分けるので、規則は
  * 1.36.0 を名乗る archive を出す browserhive より先に出せる。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.36.0/#completeness-unrecorded

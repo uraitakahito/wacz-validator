@@ -44,7 +44,7 @@ const V13 = { major: 13, minor: 0, patch: 0 };
 const PAGE = "https://site.test/start";
 /** 読んだ文書。リダイレクトの先。 */
 const DOC = "https://site.test/landed";
-/** archive が適合を名乗る profile の版。`deny` の扱いがこれで変わる。 */
+/** archive が適合を名乗る profile のバージョン。`deny` の扱いがこれで変わる。 */
 const CONFORMS_1_10 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.10.0/";
 const CONFORMS_1_11 = "https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.11.0/";
 /** 文書に deny が当たる方針。 */
@@ -887,7 +887,7 @@ describe("browserhive/document-withheld", () => {
   });
 });
 
-describe("browserhive/document-withheld — producer の版の条件", () => {
+describe("browserhive/document-withheld — producer のバージョンの条件", () => {
   let tmpDir: string;
   beforeEach(async () => {
     tmpDir = await mkdtemp(join(tmpdir(), "wacz-validator-document-withheld-version-"));
@@ -900,11 +900,11 @@ describe("browserhive/document-withheld — producer の版の条件", () => {
   const reportForLeak = (selector: ProfileSelector): Promise<Report> =>
     reportFor(tmpDir, written(noBody("*/landed")), selector);
 
-  /** この rule が落とされたかだけを見る。版の条件を持つ rule が増えても、ここは壊れない。 */
+  /** この rule が落とされたかだけを見る。バージョンの条件を持つ rule が増えても、ここは壊れない。 */
   const skippedHere = (report: Report): SkippedRule | undefined =>
     report.skipped?.find((s) => s.rule === RULE);
 
-  it("13.0.0 より前の版では走らず、落としたことが report に残る", async () => {
+  it("13.0.0 より前のバージョンでは走らず、落としたことが report に残る", async () => {
     const report = await reportForLeak({ name: "browserhive", version: { major: 12, minor: 2, patch: 0 } });
     expect(report.issues.some((i) => i.rule === RULE)).toBe(false);
     expect(skippedHere(report)).toEqual({ rule: RULE, reason: "profile-version", range: ">=13.0.0" });
@@ -916,7 +916,7 @@ describe("browserhive/document-withheld — producer の版の条件", () => {
     expect(report.issues.some((i) => i.rule === RULE)).toBe(true);
   });
 
-  it("版を名乗らなければ走る", async () => {
+  it("バージョンを名乗らなければ走る", async () => {
     const report = await reportForLeak({ name: "browserhive" });
     expect(skippedHere(report)).toBeUndefined();
     expect(report.issues.some((i) => i.rule === RULE)).toBe(true);

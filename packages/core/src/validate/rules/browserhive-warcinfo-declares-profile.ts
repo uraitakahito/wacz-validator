@@ -1,16 +1,16 @@
 /**
  * Rule: browserhive/warcinfo-declares-profile (error · browserhive profile 限定)
  *
- * archive/ の WARC の本が、適合する BrowserHive WARC Profile の版を自分で名乗っているか。
- * BrowserHive WACZ Profile 1.16.0 は、archive/ の WARC がどれも BrowserHive WARC Profile に適合し、その版を
+ * archive/ の WARC の本が、適合する BrowserHive WARC Profile のバージョンを自分で名乗っているか。
+ * BrowserHive WACZ Profile 1.16.0 は、archive/ の WARC がどれも BrowserHive WARC Profile に適合し、そのバージョンを
  * 先頭の warcinfo の `conformsTo` で名乗ると定める。見るのは 3 つ:
  *
  *   - 各本の warcinfo に `conformsTo` がちょうど 1 つ在る。2 つ並ぶと、読み手はどちらを正とすればよいか
  *     決められない。WARC 1.1 では欄の名前の大文字小文字を区別しないので、`ConformsTo` も同じ欄に数え、
  *     折り返した値はつないで読む（`wacz/named-fields.ts` の `fieldValues`）
- *   - 値が BrowserHive WARC Profile の版の URL (`https://uraitakahito.github.io/browserhive-warc-spec/N.N.N/`)。
+ *   - 値が BrowserHive WARC Profile のバージョンの URL (`https://uraitakahito.github.io/browserhive-warc-spec/N.N.N/`)。
  *     WARC 1.1 そのもの (IIPC のページ) を名乗る本は、BrowserHive の決まりに辿り着けない
- *   - 全部の本で同じ値。1 つの取り込みは 1 つの producer が書くので、版が違えば、別の取り込みの本が
+ *   - 全部の本で同じ値。1 つの取り込みは 1 つの producer が書くので、バージョンが違えば、別の取り込みの本が
  *     混ざったか、取り込みの途中で書き手が変わった
  *
  * 先頭が warcinfo でない本は、この rule では言わない。それは `browserhive/warc-files` の

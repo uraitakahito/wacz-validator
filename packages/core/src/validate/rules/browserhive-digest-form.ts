@@ -13,7 +13,7 @@
  * （`parseWarcRecord` は前の空白だけを落とす）。
  *
  * **archive 自身の宣言 (`conformsTo`) で分ける。** 見るのは、先頭の warcinfo が BrowserHive WARC Profile の 1.9.0 以上を
- * 名乗る本だけ。1.8.0 までは書き方を決めておらず、BrowserHive はその版の本に埋めない base32 で書いた。名乗りが無いか
+ * 名乗る本だけ。1.8.0 までは書き方を決めておらず、BrowserHive はそのバージョンの本に埋めない base32 で書いた。名乗りが無いか
  * 読めない本も見ない（`browserhive/warcinfo-declares-profile` が言う）。
  *
  * Spec: https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/#digests

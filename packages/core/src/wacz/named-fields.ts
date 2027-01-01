@@ -45,7 +45,7 @@ export const FIELD_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
  * 行（行末の改行は外したもの）から欄を読む。折り返しは前の欄の値に、空白 1 つでつなぐ。
  * 空の行は飛ばす（見出しの行に空の行は来ない。本文の終わりの改行や、終わりの空行のため）。
  *
- * @param firstLine `lines[0]` が何行目か。見出しは版の行が 1 行目なので 2 を渡す。
+ * @param firstLine `lines[0]` が何行目か。見出しはバージョンの行が 1 行目なので 2 を渡す。
  */
 export const readNamedFields = (lines: readonly string[], firstLine = 1): NamedFields => {
   const fields: WarcHeader[] = [];

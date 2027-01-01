@@ -7,13 +7,13 @@
  * `datapackage/resources-complete`(ZIP の実体がすべて宣言されているか)と
  * `datapackage/resource-hashes`(宣言と実体の hash 一致)が既に見ている。
  *
- * 決まりは、archive が名乗る WACZ Profile の版 (`conformsTo`) で 2 つに分かれる。
+ * 決まりは、archive が名乗る WACZ Profile のバージョン (`conformsTo`) で 2 つに分かれる。
  *
  * ## 1.31.0 まで (名乗りが無い・読めないも)
  *
  *   1. 各行が JSON として読め、`browserhive:behaviors/1` を名乗り、`id` と `source` を持つ
  *   2. `settings.behaviors` が `origin: "custom"` と述べた id は、すべてここに行がある
- *   3. 逆は求めない —— **行は対応する項目を持たなくてよい** (その版の仕様の文。持ち込まれた source が
+ *   3. 逆は求めない —— **行は対応する項目を持たなくてよい** (そのバージョンの仕様の文。持ち込まれた source が
  *      runtime のバンドルに連結されて評価され、そのあと何もしないことを選べた頃の決まり)
  *
  * ## 1.32.0 から
@@ -27,13 +27,13 @@
  * `digest` が正しく計算されているかは見ない —— 検証器は、計算に要る nonce もコードも持たない
  * (nonce はパッケージに書かれない。それが、この記録の要点)。見られるのは形だけ。
  *
- * どちらの版でも、空の `source` は誤り。コードは 1 字以上で届く (BrowserHive の契約) ので、空の文字列は
+ * どちらのバージョンでも、空の `source` は誤り。コードは 1 字以上で届く (BrowserHive の契約) ので、空の文字列は
  * コードを持たない行で、「リクエスト由来のコードが走った」という項目の申告を辿れなくする。
  *
  * `behaviors/` の不在は違反ではない。behavior を注入しなかった取り込みでは
  * エントリごと無いのが正しい形で、在ることを求めるのはこの rule の仕事ではない。
  *
- * 版の条件 (producer の版) があるのは、このディレクトリが browserhive 8.6.0 で入ったため。
+ * バージョンの条件 (producer のバージョン) があるのは、このディレクトリが browserhive 8.6.0 で入ったため。
  * それ未満では無くて当然で、走らせなかったことは `Report.skipped` に残る。
  *
  * Spec: https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#behaviors-custom
