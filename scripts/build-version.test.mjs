@@ -1,11 +1,11 @@
 /**
- * build が名乗る版の試験。`node --test` で走る (root の `test:scripts`)。
+ * build が名乗るバージョンの試験。`node --test` で走る (root の `test:scripts`)。
  *
  * 3 段で見る:
- *   1. `versionOf` —— `git describe` の出力から版を組む規則 (git を触らない)
+ *   1. `versionOf` —— `git describe` の出力からバージョンを組む規則 (git を触らない)
  *   2. `readBuild` —— **本物の git** で。捨ての repo にタグと commit を積む
  *   3. `gen-build-info.mjs` —— 書き出した build-info.ts が、package.json の
- *      `0.0.0` ではなくタグの版を名乗ること。2026-09-26 まで daemon の `/healthz` と
+ *      `0.0.0` ではなくタグのバージョンを名乗ること。2026-09-26 まで daemon の `/healthz` と
  *      報告の `validatorVersion` は、どの build でも `"0.0.0"` だった
  */
 import assert from "node:assert/strict";
@@ -25,8 +25,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
 process.env.GIT_CONFIG_NOSYSTEM = "1";
 
-describe("versionOf —— describe の出力から版を組む", () => {
-  test("タグの上で、未コミットの変更が無ければ、タグの版そのもの", () => {
+describe("versionOf —— describe の出力からバージョンを組む", () => {
+  test("タグの上で、未コミットの変更が無ければ、タグのバージョンそのもの", () => {
     assert.equal(versionOf("v0.30.0-0-g81c2368", false), "0.30.0");
   });
 
@@ -75,12 +75,12 @@ describe("readBuild —— 本物の git で", () => {
   after(() => rmSync(root, { recursive: true, force: true }));
 
   // 1 つの repo に順に積むので、試験は上から順に走る (node:test の既定)。
-  test("タグが無ければ版は unknown。commit は名乗る", () => {
+  test("タグが無ければバージョンは unknown。commit は名乗る", () => {
     const sha = commit(git, "first");
     assert.deepEqual(readBuild(root), { version: "unknown", gitSha: sha });
   });
 
-  test("タグの上なら、タグの版", () => {
+  test("タグの上なら、タグのバージョン", () => {
     const sha = commit(git, "release");
     tag(git, "v1.2.0");
     assert.deepEqual(readBuild(root), { version: "1.2.0", gitSha: sha });
@@ -92,7 +92,7 @@ describe("readBuild —— 本物の git で", () => {
     assert.deepEqual(readBuild(root), { version: `1.2.0+2.g${sha}`, gitSha: sha });
   });
 
-  test("v で始まらないタグは版として読まない", () => {
+  test("v で始まらないタグはバージョンとして読まない", () => {
     const sha = commit(git, "c");
     tag(git, "corpus-7");
     assert.deepEqual(readBuild(root), { version: `1.2.0+3.g${sha}`, gitSha: sha });
@@ -135,7 +135,7 @@ describe("gen-build-info.mjs —— package.json の 0.0.0 を名乗らない", 
   after(() => rmSync(root, { recursive: true, force: true }));
 
   for (const pkg of ["daemon", "tui", "validate-cli"]) {
-    test(`${pkg} の build-info.ts はタグの版を名乗る`, () => {
+    test(`${pkg} の build-info.ts はタグのバージョンを名乗る`, () => {
       execFileSync(process.execPath, [join(root, "scripts", "gen-build-info.mjs"), pkg], {
         cwd: join(root, "packages", pkg),
         stdio: ["ignore", "pipe", "pipe"],

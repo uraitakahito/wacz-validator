@@ -14,15 +14,15 @@
 # - builder の中で `pnpm install --prod` に組み替えない。dev 依存ごと書き換える層の commit で、
 #   Apple Container のビルダが無言で固まる (wacz-signer で実測)。
 #
-# ## Node と pnpm の版
+# ## Node と pnpm のバージョン
 #
 # base は .nvmrc と同じ Node 26。pnpm は corepack が package.json の packageManager から
-# 選ぶので、ここに pnpm の版を書かない。corepack は Node 25 から同梱されないので、builder と deps の
+# 選ぶので、ここに pnpm のバージョンを書かない。corepack は Node 25 から同梱されないので、builder と deps の
 # 段で入れる（daemon と cli の段には残らない）。base を上げる日は .nvmrc と engines も一緒に変えること。
 #
-# ## 版
+# ## バージョン
 #
-# build context に .git を入れない (Dockerfile.dockerignore) ので、報告と /healthz の版は
+# build context に .git を入れない (Dockerfile.dockerignore) ので、報告と /healthz のバージョンは
 # `unknown`、gitSha は `nogit` になる (scripts/build-version.mjs)。
 #
 # 開発用の別 image は無い。Apple Container のプラットフォーム DNS は

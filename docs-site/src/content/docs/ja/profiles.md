@@ -73,18 +73,18 @@ wacz-validator-validate --profile browserhive@2.1.0 archive.wacz
 書かれていますが、wacz-validator はまだ読んでいません。**バージョンは操作者の申告です。**
 :::
 
-#### archive が名乗る版
+#### archive が名乗るバージョン
 
-`browserhive/*` の rule には、BrowserHive WACZ Profile の後の版で入った決まりを見るものがあります。
+`browserhive/*` の rule には、BrowserHive WACZ Profile の後のバージョンで入った決まりを見るものがあります。
 その決まりを当てるかどうかは archive 自身が決めます —— `browserhive:capture.conformsTo` が名乗る
-WACZ Profile の版で決まり、`--profile` では決まりません（`@<x.y.z>` を添えても添えなくても同じです）。
-それより前の版を名乗る archive と、版を名乗らない archive には、その rule は何も当てません。
+WACZ Profile のバージョンで決まり、`--profile` では決まりません（`@<x.y.z>` を添えても添えなくても同じです）。
+それより前のバージョンを名乗る archive と、バージョンを名乗らない archive には、その rule は何も当てません。
 rule は走り、当てるものが無く、passed に数えられます。
 
 こうした rule は `skipped` に**載りません**。報告は、rule がその archive に何も当てなかったことを言いません ——
-`skipped` が記録するのは、`--profile` に添えた版が落とした rule だけです。rule がどの版から当たるかは、
-rule のソース（`packages/core/src/validate/rules/` の下）に書いてあります。後の版が決まりを足したのでなく
-変えたところでは、archive が名乗る版の決まりで照らす rule もあります。
+`skipped` が記録するのは、`--profile` に添えたバージョンが落とした rule だけです。rule がどのバージョンから当たるかは、
+rule のソース（`packages/core/src/validate/rules/` の下）に書いてあります。後のバージョンが決まりを足したのでなく
+変えたところでは、archive が名乗るバージョンの決まりで照らす rule もあります。
 
 ### `lenient`
 
@@ -108,8 +108,8 @@ profile が変えるのは指摘の等級だけで、等級は指摘の種類で
 
 | 指摘 | `spec` | `browserhive` | `lenient` |
 | --- | --- | --- | --- |
-| 記録の形が崩れている（版の行が無い・CRLF でなく LF・block と合わない `Content-Length`・記録を閉じる CRLF CRLF が無い） | `error` | `error` | `error` |
-| 版の行が `WARC/1.1` でない | `warning` | `error` | `info` |
+| 記録の形が崩れている（バージョンの行が無い・CRLF でなく LF・block と合わない `Content-Length`・記録を閉じる CRLF CRLF が無い） | `error` | `error` | `error` |
+| バージョンの行が `WARC/1.1` でない | `warning` | `error` | `info` |
 | WARC 1.1 が要る欄が無い・禁じる欄が在る・値の形が違う（*shall*・*shall not*） | `warning` | `error` | `info` |
 | 勧めに従っていない（*should* と、注釈つきの本文の community recommendation） | `info` | `warning` | `info` |
 | 規格が決めていないもの（知らない record type・知らない切り詰めの理由・知らない `revisit` の profile） | `info` | `info` | `info` |

@@ -25,7 +25,7 @@ jobs:
       # import する(dist 解決)ため、test 前に全 workspace を build しておく。
       - run: pnpm build
 
-      # corpus を sibling に clone。版は `.corpus-version` に固定してあり、
+      # corpus を sibling に clone。バージョンは `.corpus-version` に固定してあり、
       # 動く main は追わない — corpus をマージしただけでは wacz-validator の結果は
       # 変わらず、追随は `.corpus-version` を書き換えるという明示的な行為になる。
       # corpus が private な場合はここで token / deploy key が要る (public なら不要)。

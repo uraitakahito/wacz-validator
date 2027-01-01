@@ -74,9 +74,9 @@ export interface RuleFact {
    */
   severityByProfile: Record<string, { levels: string[]; count: number }>;
   /**
-   * profile 別の producer 版の範囲 (`profileVersions`)。
+   * profile 別の、producer のバージョンの範囲 (`profileVersions`)。
    *
-   * 範囲外の版を名乗った実行では rule が走らない。表に出さないと
+   * 範囲外のバージョンを名乗った実行では rule が走らない。表に出さないと
    * 「この rule はいつ効くのか」が rule ソースを開くまで分からない。
    */
   profileVersions: Record<string, string>;
@@ -124,7 +124,7 @@ export function rules(): RuleFact[] {
       byProfile[profile] = { levels: [...new Set(levels)], count: levels.length };
     }
 
-    // 版の範囲。severityByProfile と同じく profile 名で引く。
+    // バージョンの範囲。severityByProfile と同じく profile 名で引く。
     const profileVersions: Record<string, string> = {};
     const versionBlock = /profileVersions:\s*\{([^}]*)\}/.exec(source)?.[1];
     for (const [, profile, range] of (versionBlock ?? "").matchAll(/(\w+):\s*"([^"]+)"/g)) {
@@ -179,7 +179,7 @@ function parseDocs(source: string): RuleLink[] {
 
 /**
  * `// #region <name>` … `// #endregion` で囲まれた実ソース片を返す。
- * region が見つからなければ throw。これで build が落ちるかはページの拡張子・Starlight の版・content cache 次第
+ * region が見つからなければ throw。これで build が落ちるかはページの拡張子・Starlight のバージョン・content cache 次第
  * (cold で 1、cache が温かいと 0 を測った)。build に守りを預けず scripts/check-doc-refs.mjs を通す。
  *
  * 名前は行末まで一致させる。`\b` だと `-` を単語境界とみなすので、
