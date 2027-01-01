@@ -16,7 +16,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    # 版が枯れてから PR 化する(supply-chain 対策)。security 更新には適用されない
+    # バージョンが枯れてから PR 化する(supply-chain 対策)。security 更新には適用されない
     cooldown:
       default-days: 3
       semver-major-days: 7

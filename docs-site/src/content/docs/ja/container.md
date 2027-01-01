@@ -143,7 +143,7 @@ container run --rm -p 127.0.0.1:7180:7180 \
 host には `127.0.0.1` にだけ出すこと。
 mount した置き場の WACZ は、`file:///samples/wikipedia.wacz` の形の source で読める。
 
-image の中には `.git` が無いので、報告と `/healthz` の版は `unknown`、gitSha は `nogit` になる。
+image の中には `.git` が無いので、報告と `/healthz` のバージョンは `unknown`、gitSha は `nogit` になる。
 
 ## 片付ける
 

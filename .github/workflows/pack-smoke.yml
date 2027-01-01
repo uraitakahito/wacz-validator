@@ -96,8 +96,8 @@ jobs:
 
       - name: Smoke wacz-validator-validate from a clean directory
         # この folder には lock も .npmrc も無いので、npm は tarball の第三者の依存を
-        # registry のその時の版で解く。公開から 72 時間（3 日）に満たない版を選ばない
-        # ように、npm の min-release-age を env で渡す（CAPTURE-520。repo の
+        # registry のその時のバージョンで解く。公開から 72 時間（3 日）に満たないバージョンを
+        # 選ばないように、npm の min-release-age を env で渡す（CAPTURE-520。repo の
         # pnpm-workspace.yaml の minimumReleaseAge: 4320 と同じ長さ。npm 11.10 から効く）。
         env:
           NPM_CONFIG_MIN_RELEASE_AGE: "3"

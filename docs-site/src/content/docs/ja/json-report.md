@@ -142,7 +142,7 @@ git のタグから読みます。
 
 0.31.0 より前の build の report は、何から build したかに関係なく `0.0.0` と書いています。
 当時この値は `package.json#version` を映していて、この repo の package.json は動かない
-（版はタグにしか無い）ためです。
+（バージョンはタグにしか無い）ためです。
 
 同一 major version の中では:
 

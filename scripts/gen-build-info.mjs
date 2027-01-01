@@ -3,8 +3,8 @@
  * with the version this build names, the short git SHA (+ `-dirty` when the
  * working tree has uncommitted changes), and the build timestamp.
  *
- * The version comes from the release tags, not from package.json — every
- * package.json here stays at `0.0.0` because the tags are the only version.
+ * The version comes from the release tags, not from package.json — the
+ * release PR raises package.json too (CAPTURE-468), but the build never reads it.
  * `build-version.mjs` has the rules and why (`0.30.0`, `0.30.0+3.gabcdef1`, …).
  *
  * Run from a package's `build` / `typecheck` script as
