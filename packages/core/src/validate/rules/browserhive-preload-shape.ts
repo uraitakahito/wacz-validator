@@ -4,7 +4,7 @@
  * `preload/scripts.jsonl` の中身と、`settings.preload` との対応。遷移の前に走らせるために持ち込まれた
  * スクリプトの記録で、`behaviors/custom.jsonl` の兄弟 (`browserhive/behaviors-shape`)。
  *
- * この記録は WACZ Profile 1.8.0 で入った。それより前のバージョンを名乗る archive (名乗りが無い・読めないも) には
+ * この記録は WACZ Profile 1.8.0 で入った。それより前のバージョンを名乗る archive (名乗りが無い・読めないものも) には
  * 何も言わない —— そのバージョンで初めて決まった MUST を、何に対して書かれたか分からない archive に当てない。
  *
  * ## どのバージョンでも (1.8.0 から)

@@ -77,7 +77,7 @@ export interface InspectedWarcRecord {
    * 空行が無い記録は `null`。
    */
   record: ParsedWarcRecord | null;
-  /** バージョンの行のバージョン（`"1.1"` など）。バージョンの行が無ければ `undefined`。 */
+  /** バージョンの行に書かれた番号（`"1.1"` など）。その行が無ければ `undefined`。 */
   version?: string;
   problems: WarcStructureProblem[];
   /** `SOUND_KINDS` 以外の問題を持たない。欄の rule が見てよい記録。 */

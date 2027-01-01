@@ -33,7 +33,7 @@ export interface ScannedRecord {
   index: number;
   /** 圧縮した本では member の先頭、圧縮していない本では記録の先頭のバイト位置。 */
   offset: number;
-  /** バージョンの行のバージョン（`"1.1"` など）。 */
+  /** バージョンの行に書かれた番号（`"1.1"` など）。 */
   version?: string;
   /** 見出しの欄。記録として読めなかった（バージョンの行や空行が無い）ときは空。 */
   headers: readonly WarcHeader[];

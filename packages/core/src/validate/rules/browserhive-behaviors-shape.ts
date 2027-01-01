@@ -9,7 +9,7 @@
  *
  * 決まりは、archive が名乗る WACZ Profile のバージョン (`conformsTo`) で 2 つに分かれる。
  *
- * ## 1.31.0 まで (名乗りが無い・読めないも)
+ * ## 1.31.0 まで (名乗りが無い・読めないものも)
  *
  *   1. 各行が JSON として読め、`browserhive:behaviors/1` を名乗り、`id` と `source` を持つ
  *   2. `settings.behaviors` が `origin: "custom"` と述べた id は、すべてここに行がある
