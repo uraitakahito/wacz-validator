@@ -3,7 +3,7 @@
     "package.json にコメントを書く方法の議論:",
     "https://stackoverflow.com/questions/14221579/how-do-i-add-comments-to-package-json-for-npm-install",
     "",
-    "overrides: 上流が古い系列に縛っている依存を、勧告を修正したバージョンの系列へ上げる。",
+    "overrides: 上流が古い系列に縛っている依存を、勧告の修正したバージョンの系列へ上げる。",
     "@expressive-code/core > postcss-nested: core 0.44.2 が ^6.0.1 を要求する。6 系が連れてくる",
     "postcss-selector-parser 6 は GHSA-rj75-hqrm-r3gf（moderate、修正したバージョンは 7.1.6）の対象で、6 系に修正したバージョンは無い。",
     "7 に上げても、docs の build の出力（CSS と HTML）は変わらなかった。",
